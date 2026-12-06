@@ -71,7 +71,7 @@ export default function Home() {
       <section className="market-hero">
         <div className="market-hero-inner">
           <div className="market-hero-copy">
-            <span className="market-eyebrow"><span className="market-eyebrow-dot" /> THE WEBSITE DEVELOPMENT MARKETPLACE</span>
+            <span className="market-eyebrow">THE WEBSITE DEVELOPMENT MARKETPLACE</span>
             <h1>Find the Perfect<br /><span>Website Developer</span></h1>
             <p>Discover talented developers to build your dream website. Compare services, explore portfolios and hire the right developer.</p>
             <form className="service-search" onSubmit={searchServices} role="search">

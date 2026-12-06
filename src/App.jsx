@@ -25,7 +25,10 @@ import ServiceEditor from "./pages/ServiceEditor.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import AdminAccess from "./pages/AdminAccess.jsx";
 import AuthCallback from "./pages/AuthCallback.jsx";
-import { RequireAdminAccess, RequireAuth } from "./components/RouteGuards.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
+import { RequireAdminAccess, RequireAuth, RequireSeller } from "./components/RouteGuards.jsx";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -65,12 +68,15 @@ export default function App() {
         <Route path="/customer/orders/:orderId" element={<CustomerDashboard />} />
         <Route path="/customer/profile" element={<ClientProfile />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/seller" element={<SellerIntro />} />
         <Route path="/seller/register" element={<SellerRegistration />} />
         <Route path="/seller/profile" element={<SellerProfileSetup />} />
-        <Route path="/seller/dashboard" element={<SellerDashboard />} />
-        <Route path="/seller/services/new" element={<ServiceEditor />} />
-        <Route path="/seller/services/:id/edit" element={<ServiceEditor />} />
+        <Route path="/seller/dashboard" element={<RequireSeller><SellerDashboard /></RequireSeller>} />
+        <Route path="/seller/services/new" element={<RequireSeller><ServiceEditor /></RequireSeller>} />
+        <Route path="/seller/services/:id/edit" element={<RequireSeller><ServiceEditor /></RequireSeller>} />
         <Route path="/seller/login" element={<SellerLogin />} />
         <Route path="/studio-services" element={<Services />} />
         <Route path="/about" element={<About />} />

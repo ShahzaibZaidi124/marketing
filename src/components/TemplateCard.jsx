@@ -23,11 +23,6 @@ export default function TemplateCard({ template }) {
             <span className="mini-description">Make room for what comes next.</span>
             <span className="mini-action">See what’s possible <ArrowUpRight size={10} /></span>
           </div>
-          <div className="mini-decoration" aria-hidden="true">
-            <div className="mini-glass"><span /><i /><i /><i /></div>
-            <span className="mini-orbit mini-orbit-one" />
-            <span className="mini-orbit mini-orbit-two" />
-          </div>
           <div className="mini-foot"><span>01 — 06</span><span>EST. FOR WHAT’S NEXT</span></div>
         </div>
         <span className="preview-hover"><Eye size={14} /> Preview template</span>

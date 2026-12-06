@@ -1,5 +1,157 @@
 import { getSupabaseClient } from "./supabase.js";
 
+// NexTech email + password authentication.
+//
+// Email/password is intentionally independent of Google OAuth: the OAuth path
+// (signInWithGoogle) and the PKCE callback exchange are untouched. Supabase Auth
+// owns account uniqueness, the verification codes and the recovery links, so no
+// verification code or password is ever written to an application table.
+//
+// New accounts confirm their email with a 6-digit code emailed by Supabase (its
+// `{{ .Token }}` template): the user enters the code on /verify-email and
+// supabase.auth.verifyOtp({ type: "signup" }) returns (and stores) the authenticated
+// session. Google OAuth and password recovery still use PKCE links through
+// /auth/callback, which remain untouched.
+
+export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Normalized (trimmed + lowercased) so one account is always keyed by one email,
+// matching Supabase Auth's own case-insensitive email handling.
+export function normalizeEmail(email) {
+  return typeof email === "string" ? email.trim().toLowerCase() : "";
+}
+
+// Mirrors the database's lower(btrim(...)) normalization used by the profile
+// trigger and profiles_username_normalized_unique_idx, so the client and the
+// database always agree on one canonical username.
+export function normalizeUsername(username) {
+  return typeof username === "string" ? username.trim().toLowerCase() : "";
+}
+
+export function getEmailValidationError(email) {
+  return emailPattern.test(normalizeEmail(email)) ? "" : "Enter a valid email address.";
+}
+
+// New passwords: at least 8 characters, one letter and one number. Existing
+// users keep their current passwords — this only applies to new passwords.
+export const registrationPasswordMessage = "Use at least 8 characters, with at least one letter and one number.";
+
+export function getRegistrationPasswordError(password) {
+  const value = typeof password === "string" ? password : "";
+  const isValid = value.length >= 8 && /[A-Za-z]/.test(value) && /[0-9]/.test(value);
+  return isValid ? "" : registrationPasswordMessage;
+}
+
+export const rateLimitMessage = "For security, please wait a moment before requesting another email.";
+export const genericEmailSendMessage = "We couldn't send that email right now. Please try again shortly.";
+
+export function isRateLimitError(error) {
+  const code = error?.code ?? "";
+  const text = typeof error?.message === "string" ? error.message.toLowerCase() : "";
+  return code === "over_email_send_rate_limit"
+    || code === "over_request_rate_limit"
+    || text.includes("rate limit")
+    || text.includes("security purposes")
+    || text.includes("only request this after");
+}
+
+export function getEmailSendErrorMessage(error) {
+  return isRateLimitError(error) ? rateLimitMessage : genericEmailSendMessage;
+}
+
+// Failures that come back through the PKCE link callback (/auth/callback), which is
+// still used by Google OAuth and password recovery. Supabase reports the same
+// otp_expired result for an expired, invalid or already-used link, so the copy stays
+// deliberately broad and reveals nothing about any other account.
+export const confirmationLinkErrorMessage = "That confirmation link is invalid or has expired. Resend the confirmation email and open the newest link.";
+export const genericConfirmationMessage = "Email confirmation could not be completed. Resend the confirmation email and try again.";
+
+export function getConfirmationErrorMessage(error) {
+  const code = error?.code ?? "";
+  const text = typeof error?.message === "string" ? error.message.toLowerCase() : "";
+  if (code === "otp_expired" || text.includes("expired") || text.includes("invalid") || text.includes("email link") || text.includes("token")) {
+    return confirmationLinkErrorMessage;
+  }
+  if (isRateLimitError(error)) return rateLimitMessage;
+  return genericConfirmationMessage;
+}
+
+// Signup confirmation now uses a 6-digit code (Supabase's `{{ .Token }}` template)
+// instead of a confirmation link. A code is exactly six digits and is kept as a string
+// so a leading zero ("012345") is never lost.
+export const otpLength = 6;
+export const otpPattern = /^\d{6}$/;
+export const otpCodeRequiredMessage = `Enter the ${otpLength}-digit code we emailed you.`;
+export const otpInvalidMessage = "That verification code is incorrect. Check the 6-digit code in your email and try again.";
+export const otpExpiredMessage = "That verification code has expired. Request a new code and enter the newest one.";
+export const otpSentMessage = "We emailed a 6-digit verification code. Enter it to activate your NexTech account — check your inbox and spam folder.";
+export const otpGenericMessage = "We couldn't verify that code right now. Please try again shortly.";
+
+export function getOtpValidationError(code) {
+  const value = typeof code === "string" ? code.trim() : "";
+  return otpPattern.test(value) ? "" : otpCodeRequiredMessage;
+}
+
+// Supabase returns the same `otp_expired` code and the message "Token has expired or
+// is invalid" for a wrong or an expired code, so the invalid/expired split is best
+// effort; both stay vague about any other account. A send rate limit is reported
+// distinctly so the screen can lock the resend button.
+export function getOtpVerificationErrorMessage(error) {
+  if (isRateLimitError(error)) return rateLimitMessage;
+  const code = error?.code ?? "";
+  const text = typeof error?.message === "string" ? error.message.toLowerCase() : "";
+  if (code === "otp_expired" || text.includes("expired")) return otpExpiredMessage;
+  if (code === "invalid_otp" || text.includes("invalid") || text.includes("token")) return otpInvalidMessage;
+  return otpGenericMessage;
+}
+
+// Destinations NexTech itself issues; anything else falls back to the marketplace,
+// so a `next` parameter can never be used as an open redirect.
+const allowedCallbackDestinations = ["/seller/profile", "/reset-password"];
+
+export function readAllowedDestination(value) {
+  return allowedCallbackDestinations.includes(value) ? value : "/";
+}
+
+// The Google OAuth and password recovery links return through /auth/callback with a
+// PKCE `code` (or, on failure, an `error` / `error_code` in the query or hash). Parsed
+// once, in one place, so the callback stays a thin shell and the parsing is
+// unit-testable.
+export function readAuthCallbackParams(href) {
+  const callbackUrl = new URL(href);
+  const hashParams = new URLSearchParams(callbackUrl.hash.slice(1));
+  const firstString = (...values) => values.find((value) => typeof value === "string" && value.length > 0) || "";
+  const requestedNext = callbackUrl.searchParams.get("next");
+  return {
+    code: firstString(callbackUrl.searchParams.get("code"), hashParams.get("code")),
+    type: firstString(callbackUrl.searchParams.get("type"), hashParams.get("type")),
+    returnTo: readAllowedDestination(requestedNext),
+    error: firstString(
+      callbackUrl.searchParams.get("error_description"),
+      callbackUrl.searchParams.get("error"),
+      hashParams.get("error_description"),
+      hashParams.get("error"),
+    ),
+    errorCode: firstString(callbackUrl.searchParams.get("error_code"), hashParams.get("error_code")),
+  };
+}
+
+// True when a callback failure is an expired or invalid email confirmation link,
+// which belongs on the verification screen (where it can be resent) rather than
+// on the login screen.
+export function isConfirmationLinkFailure({ error, errorCode }) {
+  const code = typeof errorCode === "string" ? errorCode : "";
+  const text = typeof error === "string" ? error.toLowerCase() : "";
+  return code === "otp_expired" || text.includes("email link") || text.includes("confirmation");
+}
+
+// OAuth sessions and confirmed email/password sessions both carry a confirmation
+// timestamp; an account created but not yet verified does not.
+export function isEmailVerified(user) {
+  if (!user) return false;
+  return Boolean(user.email_confirmed_at || user.confirmed_at);
+}
+
 export async function signInWithGoogle() {
   const { error } = await getSupabaseClient().auth.signInWithOAuth({
     provider: "google",
@@ -16,7 +168,7 @@ export async function signInWithGoogle() {
 
 export async function signInWithEmail({ email, password }) {
   const { data, error } = await getSupabaseClient().auth.signInWithPassword({
-    email: email.trim(),
+    email: normalizeEmail(email),
     password,
   });
 
@@ -26,13 +178,15 @@ export async function signInWithEmail({ email, password }) {
 
 export async function signUpWithEmail({ email, password, fullName, username, sellerDetails }) {
   const { data, error } = await getSupabaseClient().auth.signUp({
-    email: email.trim(),
+    email: normalizeEmail(email),
     password,
     options: {
       data: {
         full_name: fullName,
-        role: "seller",
-        username: username.toLowerCase(),
+        // The role is NEVER sent from the client. handle_new_user_profile() always
+        // creates the profile as role = 'customer', and the role-protection trigger
+        // rejects anything else. Seller access is granted later, separately.
+        username: normalizeUsername(username),
         seller_details: sellerDetails,
       },
       emailRedirectTo: `${window.location.origin}/auth/callback?next=/seller/profile`,
@@ -41,6 +195,48 @@ export async function signUpWithEmail({ email, password, fullName, username, sel
 
   if (error) throw error;
   return data;
+}
+
+// Re-sends the Supabase signup email (now the 6-digit `{{ .Token }}` code). Supabase
+// enforces its own send rate limit; the screen adds a client cooldown on top of it.
+export async function resendConfirmationEmail({ email }) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) throw new Error("Enter the email address you registered with.");
+
+  const { error } = await getSupabaseClient().auth.resend({ type: "signup", email: normalizedEmail });
+  if (error) throw error;
+}
+
+// Verifies the 6-digit signup code. Unlike the confirmation link, verifyOtp stores
+// the authenticated session itself (returned in `data.session`), so there is no PKCE
+// `code` to exchange and the code can be entered from any browser or device.
+export async function verifySignupOtp({ email, token }) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) throw new Error("Enter the email address you registered with.");
+  const normalizedToken = typeof token === "string" ? token.trim() : "";
+  const validationError = getOtpValidationError(normalizedToken);
+  if (validationError) throw new Error(validationError);
+
+  const { data, error } = await getSupabaseClient().auth.verifyOtp({
+    email: normalizedEmail,
+    token: normalizedToken,
+    type: "signup",
+  });
+  if (error) throw error;
+  return data;
+}
+
+// Sends the Supabase recovery email. The link returns through the PKCE callback
+// and lands on /reset-password, where the user sets a new password.
+export async function sendPasswordResetEmail(email) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) throw new Error("Enter the email address for your account.");
+
+  const { error } = await getSupabaseClient().auth.resetPasswordForEmail(normalizedEmail, {
+    redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+  });
+
+  if (error) throw error;
 }
 
 export async function updateUserMetadata(metadata) {
@@ -63,13 +259,17 @@ export async function updateUserPassword(password) {
   if (error) throw error;
 }
 
-export async function saveUserProfile({ userId, email, fullName, username, role, sellerDetails }) {
+// Upserts the profile's mutable text fields. The role column is deliberately NEVER
+// written here: it is protected by the role-protection trigger, and seller access is a
+// separate capability (public.has_seller_access()), never a client-chosen role. On the
+// insert path the role falls back to the column default 'customer'.
+export async function saveUserProfile({ userId, email, fullName, username, sellerDetails }) {
+  const normalizedUsername = normalizeUsername(username);
   const { error } = await getSupabaseClient().from("profiles").upsert({
     id: userId,
     email,
     full_name: fullName,
-    username: username ? username.toLowerCase() : null,
-    role,
+    username: normalizedUsername || null,
     seller_details: sellerDetails,
     updated_at: new Date().toISOString(),
   }, { onConflict: "id" });
@@ -120,7 +320,7 @@ export async function verifyAuthenticatedUser(userId) {
 
 export async function isClientProfileUsernameTaken({ userId, username }) {
   await verifyAuthenticatedUser(userId);
-  const normalizedUsername = typeof username === "string" ? username.trim().toLowerCase() : "";
+  const normalizedUsername = normalizeUsername(username);
   if (!normalizedUsername) throw new Error("A username is required to check availability.");
 
   const { data, error } = await getSupabaseClient().rpc("is_profile_username_taken", {
@@ -206,7 +406,7 @@ export async function getClientProfile(userId) {
   return data;
 }
 
-export async function saveClientProfile({ userId, email, role, sellerDetails, profile }) {
+export async function saveClientProfile({ userId, email, sellerDetails, profile }) {
   if (!userId) throw new Error("A signed-in user is required to save a client profile.");
   if (!profile || typeof profile !== "object") throw new Error("Client profile data is required.");
   await verifyAuthenticatedUser(userId);
@@ -238,12 +438,13 @@ export async function saveClientProfile({ userId, email, role, sellerDetails, pr
       .eq("id", userId)
       .select(clientProfileColumns)
       .maybeSingle()
+    // The role is never sent: the insert path relies on the column default 'customer',
+    // which the role-protection trigger always accepts.
     : await supabase
       .from("profiles")
       .insert({
         id: userId,
         email: email || null,
-        role: role || "customer",
         seller_details: sellerDetails && typeof sellerDetails === "object" ? sellerDetails : {},
         ...profileFields,
       })

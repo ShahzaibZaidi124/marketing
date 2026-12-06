@@ -1,21 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getConfirmationErrorMessage, getUserProfile, isConfirmationLinkFailure, readAuthCallbackParams } from "../lib/auth.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
-  const [callbackParams] = useState(() => {
-    const callbackUrl = new URL(window.location.href);
-    const hashParams = new URLSearchParams(callbackUrl.hash.slice(1));
-    return {
-      code: callbackUrl.searchParams.get("code"),
-      returnTo: callbackUrl.searchParams.get("next") === "/seller/profile" ? "/seller/profile" : "/",
-      error: callbackUrl.searchParams.get("error_description")
-        || callbackUrl.searchParams.get("error")
-        || hashParams.get("error_description")
-        || hashParams.get("error"),
-    };
-  });
+  const [callbackParams] = useState(() => readAuthCallbackParams(window.location.href));
   const completion = useRef(null);
 
   useEffect(() => {
@@ -23,7 +13,9 @@ export default function AuthCallback() {
 
     if (!completion.current) {
       completion.current = (async () => {
-        if (callbackParams.error) throw new Error(callbackParams.error);
+        if (callbackParams.error) {
+          throw Object.assign(new Error(callbackParams.error), { code: callbackParams.errorCode });
+        }
 
         const supabase = getSupabaseClient();
         if (callbackParams.code) {
@@ -40,13 +32,25 @@ export default function AuthCallback() {
       })();
     }
 
-    completion.current.then((session) => {
+    completion.current.then(async (session) => {
       if (!active) return;
       const metadata = session.user.user_metadata || {};
       const sellerDetails = metadata.seller_details || {};
+      // The profile trigger owns username uniqueness: if the chosen name was taken
+      // (or lost a concurrent signup race) it stores a suffixed one. Read the stored
+      // value so the frontend shows the username the account actually owns.
+      let username = metadata.username || "";
+      if (callbackParams.returnTo === "/seller/profile") {
+        try {
+          const persistedProfile = await getUserProfile(session.user.id);
+          if (persistedProfile?.username) username = persistedProfile.username;
+        } catch {
+          // Best effort: fall back to the metadata username if the profile is not readable yet.
+        }
+      }
       const sellerDraft = {
         fullName: metadata.full_name || "",
-        username: metadata.username || "",
+        username,
         email: session.user.email || "",
         about: sellerDetails.about || "",
         skills: Array.isArray(sellerDetails.skills) ? sellerDetails.skills : [],
@@ -59,6 +63,15 @@ export default function AuthCallback() {
       });
     }).catch((authError) => {
       if (!active) return;
+      // An expired or invalid confirmation link belongs on the verification screen,
+      // where the user can resend it; every other failure keeps the login route.
+      if (isConfirmationLinkFailure(callbackParams)) {
+        navigate("/verify-email", {
+          replace: true,
+          state: { error: getConfirmationErrorMessage(authError) },
+        });
+        return;
+      }
       const message = authError instanceof Error
         ? authError.message
         : "Sign-in could not be completed. Please try again.";

@@ -15,14 +15,11 @@
       <stop offset=".5" stop-color="#B5A7FF" stop-opacity=".66" />
       <stop offset="1" stop-color="#61C6F2" stop-opacity=".09" />
     </linearGradient>
-    <filter id="glow" x="143" y="106" width="374" height="374" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="30" />
-    </filter>
   </defs>
   <circle cx="320" cy="306" r="162" stroke="url(#line)" />
   <ellipse cx="320" cy="307" rx="271" ry="101" transform="rotate(-24 320 307)" stroke="url(#line)" stroke-width="1.1" />
   <ellipse cx="320" cy="307" rx="260" ry="87" transform="rotate(32 320 307)" stroke="url(#line)" stroke-opacity=".46" />
-  <circle cx="330" cy="290" r="113" fill="#6048ED" fill-opacity=".72" filter="url(#glow)" />
+  <circle cx="330" cy="290" r="113" fill="#6048ED" fill-opacity=".72" />
   <circle cx="320" cy="306" r="103" fill="url(#core)" />
   <circle cx="320" cy="306" r="103" fill="url(#light)" />
   <path d="M253 367C272 395 306 410 343 404C381 399 410 369 418 335" stroke="#E1DAFF" stroke-opacity=".58" stroke-width="1.4" />

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, LogIn, RefreshCw, ShieldAlert } from "lucide-react";
+import { Loader2, LogIn, MailCheck, RefreshCw, ShieldAlert } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import GoogleOAuthButton from "./GoogleOAuthButton.jsx";
 import { isOwnerAccount } from "../lib/messages.js";
 import { hasAdminAccess } from "../lib/adminAccess.js";
+import { hasSellerAccess } from "../lib/sellerAccess.js";
 
 function GuardState({ icon: Icon, title, children, tone = "" }) {
   return (
@@ -29,12 +30,29 @@ function GuardLoading({ label }) {
   );
 }
 
+// Shown when a session exists but the address has not been confirmed yet.
+// Supabase normally issues no session until the emailed link is opened, so this is
+// a second layer that keeps an unverified account out of protected areas.
+function UnverifiedEmailState({ email }) {
+  return (
+    <GuardState icon={MailCheck} title="Verify your email to continue">
+      <p>
+        Confirm {email || "your email address"} before this area is available.
+        Enter the 6-digit verification code we emailed you to finish setting up your account.
+      </p>
+      <Link className="route-guard-link" to="/verify-email" state={{ email }}>Verify your email</Link>
+    </GuardState>
+  );
+}
+
 // Route-level gate for pages that only make sense for a signed-in account. The
 // database still enforces access through RLS; this only avoids an empty page.
 export function RequireAuth({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, isEmailVerified } = useAuth();
 
   if (loading) return <GuardLoading label="Checking your session…" />;
+
+  if (user && !isEmailVerified) return <UnverifiedEmailState email={user.email} />;
 
   if (!user) {
     return (
@@ -60,7 +78,7 @@ export function RequireOwner({
   errorNote = "Owner access could not be confirmed, so the inbox stays closed.",
   deniedMessage = <>This account is not the NexTech owner, so the customer inbox is not available. Customer messaging stays at <Link className="route-guard-link" to="/messages">Messages</Link>.</>,
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, isEmailVerified } = useAuth();
   const [status, setStatus] = useState("checking");
   const [errorMessage, setErrorMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -69,6 +87,10 @@ export function RequireOwner({
     if (loading) return undefined;
     if (!user) {
       setStatus("signed-out");
+      return undefined;
+    }
+    if (!isEmailVerified) {
+      setStatus("unverified");
       return undefined;
     }
 
@@ -88,11 +110,15 @@ export function RequireOwner({
       });
 
     return () => { active = false; };
-  }, [user, loading, attempt]);
+  }, [user, loading, attempt, isEmailVerified]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
 
-  if (loading || (user && status === "checking")) {
+  if (loading) return <GuardLoading label="Verifying owner access…" />;
+
+  if (user && !isEmailVerified) return <UnverifiedEmailState email={user.email} />;
+
+  if (user && status === "checking") {
     return <GuardLoading label="Verifying owner access…" />;
   }
 
@@ -130,7 +156,7 @@ export function RequireOwner({
 // admin_accounts, and false otherwise. It fails closed here, and every write
 // re-checks server-side, so manually entering an /admin URL never grants access.
 export function RequireAdminAccess({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, isEmailVerified } = useAuth();
   const [status, setStatus] = useState("checking");
   const [errorMessage, setErrorMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -139,6 +165,10 @@ export function RequireAdminAccess({ children }) {
     if (loading) return undefined;
     if (!user) {
       setStatus("signed-out");
+      return undefined;
+    }
+    if (!isEmailVerified) {
+      setStatus("unverified");
       return undefined;
     }
 
@@ -158,11 +188,15 @@ export function RequireAdminAccess({ children }) {
       });
 
     return () => { active = false; };
-  }, [user, loading, attempt]);
+  }, [user, loading, attempt, isEmailVerified]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
 
-  if (loading || (user && status === "checking")) {
+  if (loading) return <GuardLoading label="Verifying admin access…" />;
+
+  if (user && !isEmailVerified) return <UnverifiedEmailState email={user.email} />;
+
+  if (user && status === "checking") {
     return <GuardLoading label="Verifying admin access…" />;
   }
 
@@ -188,6 +222,87 @@ export function RequireAdminAccess({ children }) {
     return (
       <GuardState icon={ShieldAlert} title="Admin access required" tone="is-denied">
         <p>This account is not the NexTech owner and has not been approved for admin access, so the dashboard is not available. You can <Link className="route-guard-link" to="/admin-access">apply for admin access</Link>, or return to <Link className="route-guard-link" to="/">the marketplace</Link>.</p>
+      </GuardState>
+    );
+  }
+
+  return children;
+}
+
+// Seller gate for the seller workspace (the dashboard and the service editor).
+// public.has_seller_access() is the server-side capability check: it is true only for an
+// account recorded in seller_accounts — the mere presence of seller_details grants
+// nothing, and profiles.role is always 'customer' for a new account. It fails closed
+// here, and every seller write re-checks server-side, so manually entering a seller URL
+// never grants access. The public seller pages (/seller, /seller/register, /seller/login)
+// stay outside this guard.
+export function RequireSeller({ children }) {
+  const { user, loading, isEmailVerified } = useAuth();
+  const [status, setStatus] = useState("checking");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (loading) return undefined;
+    if (!user) {
+      setStatus("signed-out");
+      return undefined;
+    }
+    if (!isEmailVerified) {
+      setStatus("unverified");
+      return undefined;
+    }
+
+    let active = true;
+    setStatus("checking");
+    setErrorMessage("");
+
+    hasSellerAccess()
+      .then((granted) => {
+        if (!active) return;
+        setStatus(granted ? "granted" : "denied");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setErrorMessage(error instanceof Error ? error.message : "The seller check could not be completed.");
+        setStatus("error");
+      });
+
+    return () => { active = false; };
+  }, [user, loading, attempt, isEmailVerified]);
+
+  const retry = useCallback(() => setAttempt((current) => current + 1), []);
+
+  if (loading) return <GuardLoading label="Verifying seller access…" />;
+
+  if (user && !isEmailVerified) return <UnverifiedEmailState email={user.email} />;
+
+  if (user && status === "checking") {
+    return <GuardLoading label="Verifying seller access…" />;
+  }
+
+  if (!user || status === "signed-out") {
+    return (
+      <GuardState icon={LogIn} title="Seller sign-in required">
+        <p>The seller workspace is limited to signed-in seller accounts. Sign in to continue, or <Link className="route-guard-link" to="/seller/register">register as a seller</Link>.</p>
+        <GoogleOAuthButton />
+      </GuardState>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <GuardState icon={ShieldAlert} title="Seller check unavailable" tone="is-error">
+        <p>{errorMessage} Seller access could not be confirmed, so the workspace stays closed.</p>
+        <button className="route-guard-button" type="button" onClick={retry}><RefreshCw size={14} aria-hidden="true" /> Try again</button>
+      </GuardState>
+    );
+  }
+
+  if (status === "denied") {
+    return (
+      <GuardState icon={ShieldAlert} title="Seller access required" tone="is-denied">
+        <p>This account has not enabled seller access, so the seller workspace is not available. You can <Link className="route-guard-link" to="/seller/register">register as a seller</Link>, or return to <Link className="route-guard-link" to="/">the marketplace</Link>.</p>
       </GuardState>
     );
   }

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { getSupabaseClient } from "../lib/supabase.js";
-import { getClientProfile, getClientProfilePictureUrl } from "../lib/auth.js";
+import { getClientProfile, getClientProfilePictureUrl, isEmailVerified } from "../lib/auth.js";
 
 const AuthContext = createContext(null);
 const profilePictureRefreshInterval = 55 * 60 * 1000;
@@ -114,6 +114,9 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider value={{
       session,
       user: session?.user ?? null,
+      // False while a freshly created account has not confirmed its email yet.
+      // OAuth sessions and confirmed email/password sessions are already true.
+      isEmailVerified: isEmailVerified(session?.user ?? null),
       loading,
       error,
       signOut,

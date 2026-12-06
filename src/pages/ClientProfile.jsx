@@ -244,7 +244,6 @@ export default function ClientProfile() {
       const savedProfile = await saveClientProfile({
         userId: user.id,
         email: user.email || "",
-        role: user.user_metadata?.role === "seller" ? "seller" : "customer",
         sellerDetails: user.user_metadata?.seller_details || {},
         profile: { avatarPath: uploadedAvatarPath },
       });
@@ -306,7 +305,6 @@ export default function ClientProfile() {
     } = values;
     setSavingProfile(true);
     setProfileNotice("");
-    const role = user.user_metadata?.role === "seller" ? "seller" : "customer";
     const previousAvatarPath = profileFields.avatarPath;
     let uploadedAvatarPath = "";
     let profileSaved = false;
@@ -328,7 +326,6 @@ export default function ClientProfile() {
       await saveClientProfile({
         userId: user.id,
         email: user.email || "",
-        role,
         sellerDetails: user.user_metadata?.seller_details || {},
         profile: {
           fullName,
@@ -354,7 +351,6 @@ export default function ClientProfile() {
         about: bio,
         services_interested: serviceInterests,
         project_interests: projectInterests,
-        role,
       });
       if (selectedAvatarFile || avatarRemoved) {
         await refreshProfilePicture();

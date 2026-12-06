@@ -26,7 +26,6 @@ export function TemplateDetail() {
             <div className="mini-site mini-site-large">
               <div className="mini-nav"><span className="mini-brand"><i /> {template.name.split(" ")[0].toLowerCase()}</span><span className="mini-nav-links">Work &nbsp;&nbsp;&nbsp; About &nbsp;&nbsp;&nbsp; Contact</span><span className="mini-nav-dot">↗</span></div>
               <div className="mini-content"><span className="mini-overline">A little different, by design</span><span className="mini-headline">{previewHeadings[template.style]}</span><span className="mini-description">Make room for what comes next.</span><span className="mini-action">See what’s possible <ArrowUpRight size={11} /></span></div>
-              <div className="mini-decoration"><div className="mini-glass"><span /><i /><i /><i /></div><span className="mini-orbit mini-orbit-one" /><span className="mini-orbit mini-orbit-two" /></div>
               <div className="mini-foot"><span>01 — {String(template.pages).padStart(2, "0")}</span><span>EST. FOR WHAT’S NEXT</span></div>
             </div>
           </div>

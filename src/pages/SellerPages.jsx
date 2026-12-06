@@ -34,13 +34,17 @@ import { useAuth } from "../context/AuthContext.jsx";
 import {
   duplicateUsernameMessage,
   getDuplicateUsernameErrorMessage,
+  getEmailValidationError,
+  getRegistrationPasswordError,
   getUserProfile,
   isClientProfileUsernameTaken,
+  normalizeEmail,
   saveUserProfile,
   signInWithEmail,
   signUpWithEmail,
   updateUserMetadata,
 } from "../lib/auth.js";
+import { grantSellerAccess } from "../lib/sellerAccess.js";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
 
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -92,19 +96,15 @@ export function SellerIntro() {
       <Link className="seller-back-link" to="/"><ArrowLeft size={14} /> Back to marketplace</Link>
       <section className="seller-intro-hero">
         <div className="seller-intro-copy">
-          <span className="market-eyebrow"><span className="market-eyebrow-dot" /> FOR WEBSITE DEVELOPERS</span>
+          <span className="market-eyebrow">FOR WEBSITE DEVELOPERS</span>
           <h1>Become a Seller on <span>NexTech</span></h1>
           <p>Share your website development skills, showcase your work and connect with customers.</p>
           <Link className="market-button market-button-primary seller-primary-cta" to="/seller/register">Start Selling <ArrowRight size={16} /></Link>
           <span className="seller-intro-login">Already have an account? <Link to="/seller/login">Log in</Link></span>
         </div>
         <div className="seller-intro-art" aria-hidden="true">
-          <span className="seller-intro-art-orbit seller-intro-art-orbit-one" />
-          <span className="seller-intro-art-orbit seller-intro-art-orbit-two" />
           <span className="seller-intro-art-card seller-intro-art-card-back"><Code2 size={20} /><span>Build something great</span></span>
           <span className="seller-intro-art-card seller-intro-art-card-front"><span className="seller-intro-art-avatar"><UserRound size={23} /></span><span><strong>Your next chapter</strong><small>Share your talent with NexTech</small></span><ArrowUpRight size={18} /></span>
-          <span className="seller-intro-art-spark seller-intro-art-spark-one" />
-          <span className="seller-intro-art-spark seller-intro-art-spark-two" />
         </div>
       </section>
 
@@ -140,7 +140,6 @@ export function SellerRegistration() {
   const [errors, setErrors] = useState({});
   const [avatarPreview, setAvatarPreview] = useState(existingDraft?.avatar || "");
   const [authError, setAuthError] = useState("");
-  const [authMessage, setAuthMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const clearError = (event) => {
@@ -173,7 +172,7 @@ export function SellerRegistration() {
     const nextErrors = {};
     const fullName = values.namedItem("fullName").value.trim();
     const username = values.namedItem("username").value.trim();
-    const email = values.namedItem("email").value.trim();
+    const email = normalizeEmail(values.namedItem("email").value);
     const password = user ? "" : values.namedItem("password").value;
     const about = values.namedItem("about").value.trim();
     const skills = values.namedItem("skills").value.split(",").map((skill) => skill.trim()).filter(Boolean);
@@ -182,8 +181,10 @@ export function SellerRegistration() {
 
     if (fullName.length < 2) nextErrors.fullName = "Enter your full name.";
     if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) nextErrors.username = "Use 3–20 letters, numbers or underscores.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = "Enter a valid email address.";
-    if (!user && password.length < 8) nextErrors.password = "Use a password with at least 8 characters.";
+    const emailError = getEmailValidationError(email);
+    if (emailError) nextErrors.email = emailError;
+    const passwordError = user ? "" : getRegistrationPasswordError(password);
+    if (passwordError) nextErrors.password = passwordError;
     if (about.length < 20) nextErrors.about = "Tell customers a little more about yourself (at least 20 characters).";
     if (skills.length === 0) nextErrors.skills = "Add at least one skill, separated by commas.";
     if (!experience) nextErrors.experience = "Select your experience level.";
@@ -212,15 +213,28 @@ export function SellerRegistration() {
 
     setSubmitting(true);
     setAuthError("");
-    setAuthMessage("");
     let accountExists = Boolean(user);
     try {
-      let accountUser = user;
       if (user) {
         if (await isClientProfileUsernameTaken({ userId: user.id, username: sellerDraft.username })) {
           setErrors((current) => ({ ...current, username: duplicateUsernameMessage }));
           return;
         }
+        // Existing signed-in account: save the seller profile details (never the role) and
+        // then enable the seller capability for this authenticated, verified account.
+        await saveUserProfile({
+          userId: user.id,
+          email: user.email || email,
+          fullName,
+          username: sellerDraft.username,
+          sellerDetails,
+        });
+        await updateUserMetadata({
+          full_name: fullName,
+          username: sellerDraft.username,
+          seller_details: sellerDetails,
+        });
+        await grantSellerAccess();
       } else {
         const signup = await signUpWithEmail({
           email,
@@ -229,30 +243,35 @@ export function SellerRegistration() {
           username: sellerDraft.username,
           sellerDetails,
         });
-        accountUser = signup.user;
-        accountExists = Boolean(accountUser);
+        accountExists = Boolean(signup.user);
+        if (!signup.user?.id) throw new Error("Supabase created no user account. Please try again.");
         if (!signup.session) {
-          setAuthMessage("Your account was created. Check your email and confirm the address to continue; the confirmation link will return you to seller profile setup.");
+          // Confirm email is ON: there is no authenticated session yet, so the
+          // trigger-created profile is not readable (RLS requires auth.uid() = id).
+          // Leave the profile entirely to the database trigger and hand the account to
+          // the verification screen, which emails a 6-digit code; verifyOtp then
+          // establishes the session and continues to /seller/profile. The normalized
+          // email and the destination ride in the query so the screen survives a
+          // refresh, a new tab or a copied URL.
+          navigate(
+            `/verify-email?email=${encodeURIComponent(email)}&next=%2Fseller%2Fprofile`,
+            { replace: true, state: { email, next: "/seller/profile" } },
+          );
           return;
         }
-      }
-
-      if (!accountUser?.id) throw new Error("Supabase created no user account. Please try again.");
-      await saveUserProfile({
-        userId: accountUser.id,
-        email: accountUser.email || email,
-        fullName,
-        username: sellerDraft.username,
-        role: "seller",
-        sellerDetails,
-      });
-      if (user) {
-        accountUser = await updateUserMetadata({
-          full_name: fullName,
-          role: "seller",
-          username: sellerDraft.username,
-          seller_details: sellerDetails,
-        });
+        // Confirm email is OFF: the user is already confirmed and the trigger has
+        // created the profile with the authoritative username (suffixed when the chosen
+        // name was taken). The profile needs no client write - only read the username
+        // the account actually owns so the next screen shows it, never the submitted one.
+        try {
+          const persistedProfile = await getUserProfile(signup.user.id);
+          if (persistedProfile?.username) sellerDraft.username = persistedProfile.username;
+        } catch {
+          // Display-only: the trigger already stored the authoritative username.
+        }
+        // Seller access is NOT granted here. Both confirmation flows enable it in the same
+        // place - SellerProfileSetup.completeProfile, after the seller profile details are
+        // saved - so signup never depends on having an authenticated session at this point.
       }
       navigate("/seller/profile", { state: { sellerDraft } });
     } catch (registrationError) {
@@ -368,7 +387,6 @@ export function SellerRegistration() {
             </div>
           </div>
           {authError && <p className="google-oauth-error" role="alert">{authError}</p>}
-          {authMessage && <p className="seller-auth-message" role="status">{authMessage}</p>}
           <button className="market-button market-button-primary seller-submit-button" type="submit" disabled={submitting || authLoading} aria-busy={submitting}>
             {authLoading ? "Checking account…" : submitting ? (user ? "Saving profile…" : "Creating account…") : user ? "Save seller profile" : "Create account & continue"} <ArrowRight size={15} />
           </button>
@@ -512,15 +530,17 @@ export function SellerProfileSetup() {
         email: user.email || "",
         fullName: profile.displayName.trim(),
         username: sellerDraft.username,
-        role: "seller",
         sellerDetails,
       });
       await updateUserMetadata({
         full_name: profile.displayName.trim(),
-        role: "seller",
         username: sellerDraft.username,
         seller_details: sellerDetails,
       });
+      // Enable the seller capability for this authenticated, verified account. This is the
+      // step that, after email confirmation, turns the account into a seller without ever
+      // writing the protected role column.
+      await grantSellerAccess();
       navigate("/seller/dashboard", {
         state: {
           sellerProfile: savedProfile,
@@ -705,7 +725,10 @@ export function SellerDashboard() {
     getUserProfile(userId)
       .then((profile) => {
         if (!active) return;
-        if (!profile || profile.role !== "seller") {
+        // Authorization is the RequireSeller guard's job (public.has_seller_access()); a
+        // new account is always role = 'customer', so the role column cannot gate this.
+        // Here we only confirm the profile row exists before rendering its details.
+        if (!profile) {
           setSellerProfile(null);
           return;
         }
@@ -977,6 +1000,7 @@ export function SellerLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [emailSubmitting, setEmailSubmitting] = useState(false);
 
   const handleEmailLogin = async (event) => {
@@ -984,15 +1008,20 @@ export function SellerLogin() {
     if (emailSubmitting) return;
     setEmailSubmitting(true);
     setEmailError("");
+    setNeedsVerification(false);
 
     try {
       await signInWithEmail({ email, password });
       navigate("/", { replace: true });
     } catch (loginError) {
       const message = loginError instanceof Error ? loginError.message : "";
-      setEmailError(loginError?.code === "email_not_confirmed" || message === "Email not confirmed"
-        ? "Please confirm your email address using the link we sent before signing in."
-        : message || "Email sign-in failed. Check your credentials and try again.");
+      const isUnconfirmed = loginError?.code === "email_not_confirmed" || message === "Email not confirmed";
+      if (isUnconfirmed) {
+        setNeedsVerification(true);
+        setEmailError("Please verify your email address with the 6-digit code we emailed you before signing in.");
+      } else {
+        setEmailError(message || "Email sign-in failed. Check your credentials and try again.");
+      }
     } finally {
       setEmailSubmitting(false);
     }
@@ -1017,9 +1046,13 @@ export function SellerLogin() {
             <input id="loginPassword" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
           </div>
           {emailError && <p className="google-oauth-error" role="alert">{emailError}</p>}
+          {needsVerification && (
+            <p className="seller-form-footer">Enter the 6-digit code we emailed you, or <Link to="/verify-email" state={{ email: normalizeEmail(email) }}>get a new code</Link>.</p>
+          )}
           <button className="market-button market-button-primary seller-submit-button" type="submit" disabled={emailSubmitting} aria-busy={emailSubmitting}>
             {emailSubmitting ? "Signing in…" : "Log in"}
           </button>
+          <p className="seller-form-footer">Forgot your password? <Link to="/forgot-password">Reset it</Link></p>
         </form>
         <div className="seller-login-actions">
           <Link className="market-button market-button-outline" to="/seller/register">Create a seller account <ArrowRight size={15} /></Link>

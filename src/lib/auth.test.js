@@ -1,10 +1,56 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
+  confirmationLinkErrorMessage,
   duplicateUsernameMessage,
+  genericConfirmationMessage,
   getClientProfilePictureValidationError,
+  getConfirmationErrorMessage,
   getDuplicateUsernameErrorMessage,
+  getEmailValidationError,
+  getEmailSendErrorMessage,
+  getOtpValidationError,
+  getOtpVerificationErrorMessage,
+  getRegistrationPasswordError,
+  isConfirmationLinkFailure,
+  isEmailVerified,
+  isRateLimitError,
+  normalizeEmail,
+  normalizeUsername,
+  otpCodeRequiredMessage,
+  otpExpiredMessage,
+  otpGenericMessage,
+  otpInvalidMessage,
+  otpSentMessage,
+  rateLimitMessage,
+  readAllowedDestination,
+  readAuthCallbackParams,
+  registrationPasswordMessage,
 } from "./auth.js";
+
+const sellerPagesSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "SellerPages.jsx"),
+  "utf8",
+);
+const authCallbackSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "AuthCallback.jsx"),
+  "utf8",
+);
+const authLibSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "auth.js"),
+  "utf8",
+);
+const appSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "App.jsx"),
+  "utf8",
+);
+const verifyEmailSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "VerifyEmail.jsx"),
+  "utf8",
+);
 
 test("maps case-insensitive username unique violations to the profile validation message", () => {
   assert.equal(
@@ -62,4 +108,241 @@ test("rejects unsupported image formats and missing files", () => {
     "Choose a JPG, PNG, or WebP profile picture.",
   );
   assert.equal(getClientProfilePictureValidationError(null), "Choose a profile picture to upload.");
+});
+
+test("normalizes emails by trimming and lowercasing so one account maps to one address", () => {
+  assert.equal(normalizeEmail("  Sam@Example.COM  "), "sam@example.com");
+  assert.equal(normalizeEmail(""), "");
+  assert.equal(normalizeEmail(undefined), "");
+  assert.equal(normalizeEmail(null), "");
+});
+
+test("normalizes usernames exactly like the database's lower(btrim(...)) and keeps them 3-20 characters", () => {
+  // Same canonical form as the trigger and profiles_username_normalized_unique_idx.
+  assert.equal(normalizeUsername("  Sam_Doe  "), "sam_doe");
+  assert.equal(normalizeUsername(""), "");
+  assert.equal(normalizeUsername(undefined), "");
+  assert.equal(normalizeUsername(null), "");
+  // A normalized username still satisfies the app's 3-20 character rule.
+  for (const username of ["sam_doe", "  SamDoe  ", "a".repeat(20)]) {
+    const normalized = normalizeUsername(username);
+    assert.ok(normalized.length >= 3 && normalized.length <= 20, `"${username}" normalized out of range`);
+    assert.match(normalized, /^[a-z0-9_]+$/);
+  }
+});
+
+test("validates email format case-insensitively", () => {
+  assert.equal(getEmailValidationError("Sam@Example.com"), "");
+  assert.equal(getEmailValidationError("  buyer@nextech.io "), "");
+  assert.notEqual(getEmailValidationError("not-an-email"), "");
+  assert.notEqual(getEmailValidationError("missing@domain"), "");
+  assert.notEqual(getEmailValidationError(""), "");
+});
+
+test("requires new passwords of at least 8 characters with a letter and a number", () => {
+  assert.equal(getRegistrationPasswordError("abc12345"), "");
+  assert.equal(getRegistrationPasswordError("Passw0rd!"), "");
+  assert.equal(getRegistrationPasswordError("abc123"), registrationPasswordMessage);
+  assert.equal(getRegistrationPasswordError("abcdefgh"), registrationPasswordMessage);
+  assert.equal(getRegistrationPasswordError("12345678"), registrationPasswordMessage);
+});
+
+test("reads the PKCE code and honors only NexTech's own callback destinations", () => {
+  const signup = readAuthCallbackParams("https://nextech.example/auth/callback?code=abc123&next=/seller/profile");
+  assert.equal(signup.code, "abc123");
+  assert.equal(signup.returnTo, "/seller/profile");
+
+  const recovery = readAuthCallbackParams("https://nextech.example/auth/callback?code=xyz&next=/reset-password");
+  assert.equal(recovery.returnTo, "/reset-password");
+});
+
+test("falls back to the marketplace for an unknown or missing next destination", () => {
+  assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc&next=https://evil.example").returnTo, "/");
+  assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc").returnTo, "/");
+});
+
+test("reads an expired confirmation link error from the query or the hash", () => {
+  const fromQuery = readAuthCallbackParams(
+    "https://nextech.example/auth/callback?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+  );
+  assert.equal(fromQuery.error, "Email link is invalid or has expired");
+  assert.equal(fromQuery.errorCode, "otp_expired");
+  assert.equal(isConfirmationLinkFailure(fromQuery), true);
+
+  const fromHash = readAuthCallbackParams("https://nextech.example/auth/callback#error=access_denied&error_description=Email+link+is+invalid+or+has+expired");
+  assert.equal(fromHash.error, "Email link is invalid or has expired");
+  assert.equal(isConfirmationLinkFailure(fromHash), true);
+});
+
+test("does not treat a cancelled Google sign-in as a confirmation-link failure", () => {
+  const oauthCancel = readAuthCallbackParams("https://nextech.example/auth/callback?error=access_denied&error_description=The+user+denied+the+request");
+  assert.equal(isConfirmationLinkFailure(oauthCancel), false);
+});
+
+test("maps expired, invalid and used confirmation links to one neutral message", () => {
+  assert.equal(getConfirmationErrorMessage({ code: "otp_expired" }), confirmationLinkErrorMessage);
+  assert.equal(getConfirmationErrorMessage({ message: "Email link is invalid or has expired" }), confirmationLinkErrorMessage);
+  assert.equal(getConfirmationErrorMessage({ code: "over_email_send_rate_limit" }), rateLimitMessage);
+  assert.equal(getConfirmationErrorMessage({ code: "unexpected_failure" }), genericConfirmationMessage);
+});
+
+test("maps email send rate limits distinctly from other send failures", () => {
+  assert.equal(isRateLimitError({ code: "over_email_send_rate_limit" }), true);
+  assert.equal(isRateLimitError({ message: "For security purposes, you can only request this after 43 seconds" }), true);
+  assert.equal(isRateLimitError({ code: "unexpected_failure" }), false);
+  assert.equal(getEmailSendErrorMessage({ code: "over_email_send_rate_limit" }), rateLimitMessage);
+  assert.notEqual(getEmailSendErrorMessage(new Error("network down")), rateLimitMessage);
+});
+
+test("treats only confirmed users as verified so unverified signups stay locked out", () => {
+  assert.equal(isEmailVerified(null), false);
+  assert.equal(isEmailVerified({}), false);
+  assert.equal(isEmailVerified({ email: "sam@example.com" }), false);
+  assert.equal(isEmailVerified({ email_confirmed_at: "2026-01-01T00:00:00Z" }), true);
+  assert.equal(isEmailVerified({ confirmed_at: "2026-01-01T00:00:00Z" }), true);
+});
+
+test("the new-signup path never writes the profile and never reads it before confirmation", () => {
+  const submitStart = sellerPagesSource.indexOf("const submitRegistration = async");
+  const setupStart = sellerPagesSource.indexOf("export function SellerProfileSetup");
+  assert.notEqual(submitStart, -1);
+  assert.notEqual(setupStart, -1);
+  const submitSource = sellerPagesSource.slice(submitStart, setupStart);
+
+  const signupStart = submitSource.indexOf("const signup = await signUpWithEmail");
+  const navigateIndex = submitSource.indexOf('navigate("/seller/profile"');
+  assert.notEqual(signupStart, -1);
+  assert.notEqual(navigateIndex, -1);
+  const signupBranch = submitSource.slice(signupStart, navigateIndex);
+
+  // The database trigger owns the profile, so the signup path must never write it -
+  // that write is what could clobber the trigger-assigned username.
+  assert.doesNotMatch(signupBranch, /saveUserProfile/);
+  // The confirm-email-ON hand-off must happen before any profile read: RLS requires
+  // auth.uid() = id and there is no authenticated session yet.
+  const noSessionIndex = signupBranch.indexOf("if (!signup.session)");
+  const readIndex = signupBranch.indexOf("getUserProfile(signup.user.id)");
+  assert.notEqual(noSessionIndex, -1);
+  assert.notEqual(readIndex, -1);
+  assert.ok(noSessionIndex < readIndex, "the profile must not be read before email confirmation");
+  // The database value wins over the submitted signup metadata.
+  assert.match(signupBranch, /sellerDraft\.username = persistedProfile\.username/);
+});
+
+test("existing-user seller profile editing still writes the profile", () => {
+  const submitStart = sellerPagesSource.indexOf("const submitRegistration = async");
+  const setupStart = sellerPagesSource.indexOf("export function SellerProfileSetup");
+  assert.notEqual(submitStart, -1);
+  assert.notEqual(setupStart, -1);
+  const submitSource = sellerPagesSource.slice(submitStart, setupStart);
+
+  const userBranchStart = submitSource.indexOf("if (user) {");
+  const userBranchEnd = submitSource.indexOf("} else {");
+  assert.notEqual(userBranchStart, -1);
+  assert.notEqual(userBranchEnd, -1);
+  assert.ok(userBranchStart < userBranchEnd);
+  const userBranch = submitSource.slice(userBranchStart, userBranchEnd);
+  assert.match(userBranch, /saveUserProfile/);
+  assert.match(userBranch, /updateUserMetadata/);
+});
+
+test("the confirmation callback reads the persisted username once the session is established", () => {
+  const sessionIndex = authCallbackSource.indexOf("getSession()");
+  const readIndex = authCallbackSource.indexOf("getUserProfile(session.user.id)");
+  assert.notEqual(sessionIndex, -1);
+  assert.notEqual(readIndex, -1);
+  assert.ok(sessionIndex < readIndex, "the session must be established before the username is read");
+  assert.match(authCallbackSource, /username = persistedProfile\.username/);
+});
+
+test("the client never sends or writes the protected profile role", () => {
+  // The role column is owned by the database: handle_new_user_profile() always inserts
+  // 'customer', and the role-protection trigger rejects anything else. A client role
+  // write is exactly what produced the 42501 signup failure, so none may remain.
+  assert.doesNotMatch(authLibSource, /\brole\s*:/);
+  assert.doesNotMatch(authLibSource, /role\s*\|\|\s*["']customer["']/);
+});
+
+test("the seller flows enable access through the capability, never the role column", () => {
+  assert.doesNotMatch(sellerPagesSource, /role:\s*["']seller["']/);
+  // The dashboard no longer gatekeeps on the (now always-customer) role column.
+  assert.doesNotMatch(sellerPagesSource, /profile\.role !== ["']seller["']/);
+  // Registration and profile setup opt in through the server-side grant instead.
+  assert.match(sellerPagesSource, /grantSellerAccess\(\)/);
+});
+
+test("seller access is granted only after the seller profile is completed", () => {
+  // Both confirmation flows must reach SellerProfileSetup.completeProfile before the
+  // grant, so the new-signup branch itself must never call grantSellerAccess().
+  const submitSource = sellerPagesSource.slice(
+    sellerPagesSource.indexOf("const submitRegistration = async"),
+    sellerPagesSource.indexOf("export function SellerProfileSetup"),
+  );
+  const signupStart = submitSource.indexOf("const signup = await signUpWithEmail");
+  const navigateIndex = submitSource.indexOf('navigate("/seller/profile"');
+  assert.notEqual(signupStart, -1);
+  assert.notEqual(navigateIndex, -1);
+  assert.doesNotMatch(submitSource.slice(signupStart, navigateIndex), /grantSellerAccess\(\)/);
+});
+
+test("the seller workspace routes are gated by RequireSeller", () => {
+  assert.match(appSource, /<Route path="\/seller\/dashboard" element=\{<RequireSeller>/);
+  assert.match(appSource, /<Route path="\/seller\/services\/new" element=\{<RequireSeller>/);
+  assert.match(appSource, /<Route path="\/seller\/services\/:id\/edit" element=\{<RequireSeller>/);
+  // The public seller pages stay outside the guard.
+  assert.match(appSource, /<Route path="\/seller" element=\{<SellerIntro \/>\}/);
+  assert.match(appSource, /<Route path="\/seller\/register" element=\{<SellerRegistration \/>\}/);
+  assert.match(appSource, /<Route path="\/seller\/login" element=\{<SellerLogin \/>\}/);
+});
+
+test("validates a 6-digit verification code and keeps leading zeros", () => {
+  assert.equal(getOtpValidationError("012345"), "");
+  assert.equal(getOtpValidationError(" 654321 "), "");
+  assert.equal(getOtpValidationError("12345"), otpCodeRequiredMessage);
+  assert.equal(getOtpValidationError("1234567"), otpCodeRequiredMessage);
+  assert.equal(getOtpValidationError("12a456"), otpCodeRequiredMessage);
+  assert.equal(getOtpValidationError(""), otpCodeRequiredMessage);
+  assert.equal(getOtpValidationError(undefined), otpCodeRequiredMessage);
+});
+
+test("maps invalid, expired and rate-limited verification codes to distinct messages", () => {
+  // Supabase reports a wrong and an expired code with the same otp_expired result, so
+  // the screen shows one clear "expired" message for both.
+  assert.equal(
+    getOtpVerificationErrorMessage({ code: "otp_expired", message: "Token has expired or is invalid" }),
+    otpExpiredMessage,
+  );
+  assert.equal(getOtpVerificationErrorMessage({ message: "Email link is invalid" }), otpInvalidMessage);
+  assert.equal(getOtpVerificationErrorMessage({ code: "over_email_send_rate_limit" }), rateLimitMessage);
+  assert.equal(getOtpVerificationErrorMessage({ code: "unexpected_failure" }), otpGenericMessage);
+});
+
+test("honors only NexTech's own verification destinations", () => {
+  assert.equal(readAllowedDestination("/seller/profile"), "/seller/profile");
+  assert.equal(readAllowedDestination("/reset-password"), "/reset-password");
+  assert.equal(readAllowedDestination("https://evil.example"), "/");
+  assert.equal(readAllowedDestination(""), "/");
+  assert.equal(readAllowedDestination(undefined), "/");
+});
+
+test("the verification screen collects a code, resends with a cooldown and verifies via Supabase", () => {
+  assert.match(verifyEmailSource, /verifySignupOtp\(\{ email: normalizedEmail, token: code \}\)/);
+  assert.match(verifyEmailSource, /getOtpValidationError\(code\)/);
+  assert.match(verifyEmailSource, /getOtpVerificationErrorMessage\(error\)/);
+  assert.match(verifyEmailSource, /getEmailSendErrorMessage\(error\)/);
+  assert.match(verifyEmailSource, /"Resend Code"/);
+  assert.match(verifyEmailSource, /resendCooldownSeconds = 60/);
+});
+
+test("the resend notice describes an emailed code, not a confirmation link", () => {
+  assert.match(otpSentMessage, /6-digit verification code/);
+  assert.match(verifyEmailSource, /setNotice\(otpSentMessage\)/);
+});
+
+test("the seller signup hands the verified account to seller onboarding", () => {
+  // The signing-up seller is sent to /verify-email with next=/seller/profile, so the
+  // verified session continues to seller profile setup rather than the marketplace.
+  assert.match(sellerPagesSource, /next=%2Fseller%2Fprofile/);
+  assert.match(verifyEmailSource, /destination === "\/seller\/profile"/);
+  assert.match(verifyEmailSource, /buildSellerOnboardingDraft/);
 });

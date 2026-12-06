@@ -792,7 +792,6 @@ export default function CustomerDashboard() {
         await saveClientProfile({
           userId: user.id,
           email: user.email || "",
-          role: user.user_metadata?.role === "seller" ? "seller" : "customer",
           sellerDetails: user.user_metadata?.seller_details || {},
           profile: {
             fullName: nextProfile.displayName,
@@ -815,13 +814,11 @@ export default function CustomerDashboard() {
           city: nextProfile.city,
           about: nextProfile.description,
           services_interested: nextProfile.interests,
-          role: user.user_metadata?.role === "seller" ? "seller" : "customer",
         });
         if (updatedUser.email !== user.email) {
           await saveClientProfile({
             userId: savedUser.id,
             email: updatedUser.email || user.email || "",
-            role: user.user_metadata?.role === "seller" ? "seller" : "customer",
             sellerDetails: user.user_metadata?.seller_details || {},
             profile: {},
           });

@@ -152,6 +152,55 @@ export function isEmailVerified(user) {
   return Boolean(user.email_confirmed_at || user.confirmed_at);
 }
 
+// Username sign-in. A username is resolved to an account only inside the
+// login-with-username Edge Function, so the browser never receives an email address:
+// public.profiles is readable only by its own row and `anon` holds no grants at all.
+//
+// A login identifier is an email when it looks like one and a username otherwise. The
+// username rule mirrors the database (3-20 characters of [a-z0-9_] after
+// lower(btrim(...))), so the client and the Edge Function agree on one canonical form.
+export const usernamePattern = /^[a-z0-9_]{3,20}$/;
+
+export const invalidCredentialsMessage = "Invalid username or password.";
+export const signInRateLimitMessage = "Too many sign-in attempts. Please wait a moment and then try again.";
+
+export function isEmailIdentifier(identifier) {
+  return emailPattern.test(normalizeEmail(identifier));
+}
+
+export function isUsernameIdentifier(identifier) {
+  return usernamePattern.test(normalizeUsername(identifier));
+}
+
+// Turns either login failure into one message. A rate limit is the only distinct case;
+// an unverified account is folded into the SAME generic message as an unknown account or
+// a wrong password, so a login response never reveals whether an account exists. (This
+// is why the raw GoTrue sentence is never surfaced here either.)
+export function getLoginErrorMessage(error) {
+  if (error?.code === "rate_limited" || isRateLimitError(error)) return signInRateLimitMessage;
+  if (error?.code === "email_not_confirmed") return invalidCredentialsMessage;
+  const message = typeof error?.message === "string" ? error.message : "";
+  return message || invalidCredentialsMessage;
+}
+
+function createLoginError(message, code) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+// supabase-js surfaces a non-2xx Edge Function response as FunctionsHttpError with the
+// raw Response on `context`; the function's own JSON body carries `error` and `code`.
+async function readFunctionErrorPayload(response) {
+  if (!response || typeof response.clone !== "function") return null;
+  try {
+    const payload = await response.clone().json();
+    return payload && typeof payload === "object" ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function signInWithGoogle() {
   const { error } = await getSupabaseClient().auth.signInWithOAuth({
     provider: "google",
@@ -174,6 +223,48 @@ export async function signInWithEmail({ email, password }) {
 
   if (error) throw error;
   return data;
+}
+
+// Signs in with either an email or a username.
+//
+// An email identifier keeps the existing Supabase password grant (signInWithEmail).
+// A username identifier is resolved and verified server-side by the
+// login-with-username Edge Function, which returns only the session tokens; those are
+// applied with setSession, which fires onAuthStateChange exactly like a normal sign in,
+// so the rest of the app is unchanged.
+export async function signInWithIdentifier({ identifier, password }) {
+  const email = normalizeEmail(identifier);
+  if (isEmailIdentifier(email)) return signInWithEmail({ email, password });
+
+  const username = normalizeUsername(identifier);
+  if (!isUsernameIdentifier(username)) {
+    throw createLoginError(invalidCredentialsMessage, "invalid_credentials");
+  }
+
+  const supabase = getSupabaseClient();
+  const { data, error, response } = await supabase.functions.invoke("login-with-username", {
+    body: { username, password },
+  });
+
+  if (error) {
+    const payload = await readFunctionErrorPayload(error?.context ?? response);
+    throw createLoginError(
+      payload?.error || invalidCredentialsMessage,
+      payload?.code || "invalid_credentials",
+    );
+  }
+
+  const session = data?.session;
+  if (!session?.access_token || !session?.refresh_token) {
+    throw createLoginError("The sign-in service returned an unexpected response. Please try again.", "invalid_response");
+  }
+
+  const { error: setSessionError } = await supabase.auth.setSession({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+  });
+  if (setSessionError) throw setSessionError;
+  return session;
 }
 
 export async function signUpWithEmail({ email, password, fullName, username, sellerDetails }) {

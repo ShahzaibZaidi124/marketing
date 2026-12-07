@@ -12,12 +12,16 @@ import {
   getDuplicateUsernameErrorMessage,
   getEmailValidationError,
   getEmailSendErrorMessage,
+  getLoginErrorMessage,
   getOtpValidationError,
   getOtpVerificationErrorMessage,
   getRegistrationPasswordError,
+  invalidCredentialsMessage,
   isConfirmationLinkFailure,
+  isEmailIdentifier,
   isEmailVerified,
   isRateLimitError,
+  isUsernameIdentifier,
   normalizeEmail,
   normalizeUsername,
   otpCodeRequiredMessage,
@@ -29,6 +33,7 @@ import {
   readAllowedDestination,
   readAuthCallbackParams,
   registrationPasswordMessage,
+  signInRateLimitMessage,
 } from "./auth.js";
 
 const sellerPagesSource = readFileSync(
@@ -345,4 +350,35 @@ test("the seller signup hands the verified account to seller onboarding", () => 
   assert.match(sellerPagesSource, /next=%2Fseller%2Fprofile/);
   assert.match(verifyEmailSource, /destination === "\/seller\/profile"/);
   assert.match(verifyEmailSource, /buildSellerOnboardingDraft/);
+});
+
+test("classifies a login identifier as an email or a username, never both", () => {
+  assert.equal(isEmailIdentifier("Sam@Example.com"), true);
+  assert.equal(isUsernameIdentifier("Sam@Example.com"), false);
+  assert.equal(isUsernameIdentifier("  Sam_Doe  "), true);
+  assert.equal(isEmailIdentifier("sam_doe"), false);
+  assert.equal(isEmailIdentifier("sam doe"), false);
+  assert.equal(isUsernameIdentifier("sam doe"), false);
+});
+
+test("maps login failures to a generic message, never a distinct unverified state", () => {
+  // Only a rate limit is distinct. Every credential failure — including an unverified
+  // account — is the same generic message, so the screen reveals nothing about accounts.
+  assert.equal(getLoginErrorMessage({ code: "email_not_confirmed" }), invalidCredentialsMessage);
+  assert.equal(getLoginErrorMessage({ code: "rate_limited" }), signInRateLimitMessage);
+  assert.equal(getLoginErrorMessage({ code: "over_request_rate_limit" }), signInRateLimitMessage);
+  assert.equal(getLoginErrorMessage(new Error(invalidCredentialsMessage)), invalidCredentialsMessage);
+  assert.equal(getLoginErrorMessage({}), invalidCredentialsMessage);
+});
+
+test("the login form accepts an email or a username and never fabricates an email", () => {
+  const loginSource = sellerPagesSource.slice(sellerPagesSource.indexOf("export function SellerLogin"));
+  assert.notEqual(loginSource.length, 0);
+  assert.match(loginSource, /signInWithIdentifier\(\{ identifier, password \}\)/);
+  assert.doesNotMatch(loginSource, /signInWithEmail\(/);
+  assert.match(loginSource, /autoComplete="username"/);
+  // An unverified account is never singled out, so there is no verification shortcut to
+  // leak it and no email is ever fabricated from a username.
+  assert.doesNotMatch(loginSource, /needsVerification/);
+  assert.doesNotMatch(loginSource, /isEmailIdentifier/);
 });

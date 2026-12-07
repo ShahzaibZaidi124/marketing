@@ -35,12 +35,13 @@ import {
   duplicateUsernameMessage,
   getDuplicateUsernameErrorMessage,
   getEmailValidationError,
+  getLoginErrorMessage,
   getRegistrationPasswordError,
   getUserProfile,
   isClientProfileUsernameTaken,
   normalizeEmail,
   saveUserProfile,
-  signInWithEmail,
+  signInWithIdentifier,
   signUpWithEmail,
   updateUserMetadata,
 } from "../lib/auth.js";
@@ -997,33 +998,26 @@ export function SellerDashboard() {
 export function SellerLogin() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [emailError, setEmailError] = useState("");
-  const [needsVerification, setNeedsVerification] = useState(false);
-  const [emailSubmitting, setEmailSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleEmailLogin = async (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
-    if (emailSubmitting) return;
-    setEmailSubmitting(true);
-    setEmailError("");
-    setNeedsVerification(false);
+    if (submitting) return;
+    setSubmitting(true);
+    setLoginError("");
 
     try {
-      await signInWithEmail({ email, password });
+      await signInWithIdentifier({ identifier, password });
       navigate("/", { replace: true });
-    } catch (loginError) {
-      const message = loginError instanceof Error ? loginError.message : "";
-      const isUnconfirmed = loginError?.code === "email_not_confirmed" || message === "Email not confirmed";
-      if (isUnconfirmed) {
-        setNeedsVerification(true);
-        setEmailError("Please verify your email address with the 6-digit code we emailed you before signing in.");
-      } else {
-        setEmailError(message || "Email sign-in failed. Check your credentials and try again.");
-      }
+    } catch (error) {
+      // Every credential failure stays generic, so the form never reveals whether an
+      // account exists. An unverified account is not distinguished from a wrong password.
+      setLoginError(getLoginErrorMessage(error));
     } finally {
-      setEmailSubmitting(false);
+      setSubmitting(false);
     }
   };
 
@@ -1033,24 +1027,21 @@ export function SellerLogin() {
         <span className="seller-login-icon"><ShieldAlert size={22} /></span>
         <span className="market-eyebrow">SELLER ACCOUNT ACCESS</span>
         <h1>Log in to NexTech</h1>
-        <p>Sign in with your email and password or continue securely with Google.</p>
+        <p>Sign in with your email or username and password, or continue securely with Google.</p>
         <GoogleOAuthButton initialError={location.state?.authError || ""} />
-        <div className="google-oauth-divider"><span>OR SIGN IN WITH EMAIL</span></div>
-        <form className="seller-login-form" onSubmit={handleEmailLogin}>
+        <div className="google-oauth-divider"><span>OR SIGN IN WITH EMAIL OR USERNAME</span></div>
+        <form className="seller-login-form" onSubmit={handleLogin}>
           <div className="seller-field">
-            <label htmlFor="loginEmail">Email address</label>
-            <input id="loginEmail" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <label htmlFor="loginIdentifier">Email or username</label>
+            <input id="loginIdentifier" type="text" autoComplete="username" value={identifier} onChange={(event) => setIdentifier(event.target.value)} required />
           </div>
           <div className="seller-field">
             <label htmlFor="loginPassword">Password</label>
             <input id="loginPassword" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
           </div>
-          {emailError && <p className="google-oauth-error" role="alert">{emailError}</p>}
-          {needsVerification && (
-            <p className="seller-form-footer">Enter the 6-digit code we emailed you, or <Link to="/verify-email" state={{ email: normalizeEmail(email) }}>get a new code</Link>.</p>
-          )}
-          <button className="market-button market-button-primary seller-submit-button" type="submit" disabled={emailSubmitting} aria-busy={emailSubmitting}>
-            {emailSubmitting ? "Signing in…" : "Log in"}
+          {loginError && <p className="google-oauth-error" role="alert">{loginError}</p>}
+          <button className="market-button market-button-primary seller-submit-button" type="submit" disabled={submitting} aria-busy={submitting}>
+            {submitting ? "Signing in…" : "Log in"}
           </button>
           <p className="seller-form-footer">Forgot your password? <Link to="/forgot-password">Reset it</Link></p>
         </form>

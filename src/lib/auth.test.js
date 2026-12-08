@@ -32,6 +32,7 @@ import {
   rateLimitMessage,
   readAllowedDestination,
   readAuthCallbackParams,
+  recoveryOtpSentMessage,
   registrationPasswordMessage,
   signInRateLimitMessage,
 } from "./auth.js";
@@ -54,6 +55,10 @@ const appSource = readFileSync(
 );
 const verifyEmailSource = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "VerifyEmail.jsx"),
+  "utf8",
+);
+const forgotPasswordSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "ForgotPassword.jsx"),
   "utf8",
 );
 
@@ -381,4 +386,19 @@ test("the login form accepts an email or a username and never fabricates an emai
   // leak it and no email is ever fabricated from a username.
   assert.doesNotMatch(loginSource, /needsVerification/);
   assert.doesNotMatch(loginSource, /isEmailIdentifier/);
+});
+
+test("the password reset screen collects a recovery code, resends with a cooldown and verifies via Supabase", () => {
+  assert.match(forgotPasswordSource, /sendRecoveryOtp\(normalizedEmail\)/);
+  assert.match(forgotPasswordSource, /verifyRecoveryOtp\(\{ email: normalizedEmail, token: code \}\)/);
+  assert.match(forgotPasswordSource, /getOtpValidationError\(code\)/);
+  assert.match(forgotPasswordSource, /getOtpVerificationErrorMessage\(error\)/);
+  assert.match(forgotPasswordSource, /getEmailSendErrorMessage\(error\)/);
+  assert.match(forgotPasswordSource, /"Resend code"/);
+  assert.match(forgotPasswordSource, /resendCooldownSeconds = 60/);
+});
+
+test("the reset notice describes an emailed code, not a reset link", () => {
+  assert.match(recoveryOtpSentMessage, /6-digit password reset code/);
+  assert.match(forgotPasswordSource, /setNotice\(recoveryOtpSentMessage\)/);
 });

@@ -29,7 +29,7 @@ export default function ResetPassword() {
       await updateUserPassword(password);
       navigate("/", { replace: true });
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Your password could not be updated. Please request a new reset link.");
+      setSubmitError(error instanceof Error ? error.message : "Your password could not be updated. Please request a new reset code.");
     } finally {
       setSubmitting(false);
     }
@@ -47,18 +47,19 @@ export default function ResetPassword() {
     );
   }
 
-  // The reset link returns through the PKCE callback, which creates the session.
-  // Without a session the link is missing, invalid or expired.
+  // A verified recovery code (verifyOtp({ type: "recovery" })) stores the session, so the
+  // user reaches this screen already authenticated. Without a session the code was never
+  // verified, or it is invalid or expired.
   if (!user) {
     return (
       <main className="market-section seller-page seller-login-page">
         <div className="seller-login-card">
           <span className="seller-login-icon"><ShieldAlert size={22} /></span>
           <span className="market-eyebrow">PASSWORD RESET</span>
-          <h1>This link is invalid or expired</h1>
-          <p>Request a new password reset link and open it from the same device and browser.</p>
+          <h1>Your reset code is invalid or expired</h1>
+          <p>Request a new 6-digit code, then enter the newest code to choose a new password.</p>
           <div className="seller-login-actions">
-            <Link className="market-button market-button-primary" to="/forgot-password">Request a new link</Link>
+            <Link className="market-button market-button-primary" to="/forgot-password">Request a new code</Link>
             <Link className="market-button market-button-outline" to="/seller/login">Back to log in</Link>
           </div>
         </div>

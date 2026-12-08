@@ -10,8 +10,10 @@ import { getSupabaseClient } from "./supabase.js";
 // New accounts confirm their email with a 6-digit code emailed by Supabase (its
 // `{{ .Token }}` template): the user enters the code on /verify-email and
 // supabase.auth.verifyOtp({ type: "signup" }) returns (and stores) the authenticated
-// session. Google OAuth and password recovery still use PKCE links through
-// /auth/callback, which remain untouched.
+// session. Password recovery follows the same pattern on the Reset Password template:
+// the code is verified with verifyOtp({ type: "recovery" }) and the new password is
+// saved with updateUser({ password }). Google OAuth keeps the PKCE link through
+// /auth/callback, which remains untouched.
 
 export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -86,6 +88,7 @@ export const otpInvalidMessage = "That verification code is incorrect. Check the
 export const otpExpiredMessage = "That verification code has expired. Request a new code and enter the newest one.";
 export const otpSentMessage = "We emailed a 6-digit verification code. Enter it to activate your NexTech account — check your inbox and spam folder.";
 export const otpGenericMessage = "We couldn't verify that code right now. Please try again shortly.";
+export const recoveryOtpSentMessage = "We emailed a 6-digit password reset code. Enter it below to choose a new password — check your inbox and spam folder.";
 
 export function getOtpValidationError(code) {
   const value = typeof code === "string" ? code.trim() : "";
@@ -113,9 +116,10 @@ export function readAllowedDestination(value) {
   return allowedCallbackDestinations.includes(value) ? value : "/";
 }
 
-// The Google OAuth and password recovery links return through /auth/callback with a
-// PKCE `code` (or, on failure, an `error` / `error_code` in the query or hash). Parsed
-// once, in one place, so the callback stays a thin shell and the parsing is
+// The Google OAuth link (and, if the Reset Password email still carries a link rather
+// than only a `{{ .Token }}` code, password recovery) returns through /auth/callback
+// with a PKCE `code` (or, on failure, an `error` / `error_code` in the query or hash).
+// Parsed once, in one place, so the callback stays a thin shell and the parsing is
 // unit-testable.
 export function readAuthCallbackParams(href) {
   const callbackUrl = new URL(href);
@@ -317,9 +321,11 @@ export async function verifySignupOtp({ email, token }) {
   return data;
 }
 
-// Sends the Supabase recovery email. The link returns through the PKCE callback
-// and lands on /reset-password, where the user sets a new password.
-export async function sendPasswordResetEmail(email) {
+// Requests the Supabase password-recovery email. The Reset Password template must carry
+// the 6-digit `{{ .Token }}` code (not only a link) for verifyRecoveryOtp to have a code
+// to verify. The redirectTo is kept so a template that still contains
+// `{{ .ConfirmationURL }}` keeps working through the PKCE callback.
+export async function sendRecoveryOtp(email) {
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) throw new Error("Enter the email address for your account.");
 
@@ -328,6 +334,25 @@ export async function sendPasswordResetEmail(email) {
   });
 
   if (error) throw error;
+}
+
+// Verifies the 6-digit recovery code. verifyOtp stores the authenticated recovery
+// session itself, so the user can immediately set a new password on /reset-password
+// without a recovery link.
+export async function verifyRecoveryOtp({ email, token }) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) throw new Error("Enter the email address for your account.");
+  const normalizedToken = typeof token === "string" ? token.trim() : "";
+  const validationError = getOtpValidationError(normalizedToken);
+  if (validationError) throw new Error(validationError);
+
+  const { data, error } = await getSupabaseClient().auth.verifyOtp({
+    email: normalizedEmail,
+    token: normalizedToken,
+    type: "recovery",
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function updateUserMetadata(metadata) {

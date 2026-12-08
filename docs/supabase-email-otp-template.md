@@ -56,14 +56,12 @@ Confirm your NexTech email
 5. Set the **Subject** to `Confirm your NexTech email`.
 6. Paste the HTML from §1 into the **Message** body.
 7. Click **Save**.
-8. (Optional) Keep the **Magic Link / Reset Password** templates as they are — the OTP change
-   applies only to signup confirmation. **Reset Password** and Google OAuth keep their
-   link-based flows.
+8. Keep the **Magic Link** template as it is — the signup change applies only to the
+   **Confirm signup** template. **Reset Password** also moves to a 6-digit code; see §4.
+   Google OAuth keeps its link-based flow.
 
 ### Do not change
 
-- The **Reset Password** template (password reset still uses the PKCE link through
-  `/auth/callback`).
 - The **Google** provider settings.
 - Any database schema, RLS policy, trigger, or migration.
 
@@ -82,3 +80,54 @@ After saving the template, create a brand-new seller account with email + passwo
 
 If step 2 still shows only a link, the **Confirm signup** template was not saved, or the
 wrong template was edited.
+
+---
+
+## 4. Password recovery — Reset Password template (6-digit code)
+
+Password recovery now also uses a **6-digit code** instead of a recovery link. The
+frontend requests the code with `supabase.auth.resetPasswordForEmail(email)` and verifies
+it with `supabase.auth.verifyOtp({ email, token, type: "recovery" })`; the verified
+session then sets the new password via `supabase.auth.updateUser({ password })`.
+
+For the code to reach the user, the **Reset Password** email must contain the raw
+`{{ .Token }}` code:
+
+1. Sign in to <https://supabase.com/dashboard> and open the **NexTech** project.
+2. Go to **Authentication → Emails → Templates**.
+3. Select the **Reset Password** template.
+4. Replace the Subject and Message with values containing `{{ .Token }}`, for example:
+
+### Subject
+
+```
+Reset your NexTech password
+```
+
+### Message (HTML)
+
+```html
+<h2>Reset your NexTech password</h2>
+<p>Enter this 6-digit code to choose a new password:</p>
+<p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
+<p>Type the code into the <strong>Reset code</strong> field on the NexTech
+“Reset your password” page. The code expires in 1 hour. If you did not request a
+password reset, you can ignore this email.</p>
+```
+
+5. Click **Save**.
+
+If the **Reset Password** template still contains only `{{ .ConfirmationURL }}` (a link)
+and no `{{ .Token }}`, users receive no code to type and the reset screen cannot be
+completed. The `resetPasswordForEmail` redirect still points at
+`/auth/callback?next=/reset-password`, so a template that also keeps the link continues to
+work through the PKCE callback.
+
+### Manual verification — password recovery
+
+1. Open `/forgot-password`, enter a registered email, and submit.
+2. The page shows a **Reset code** field, a **Verify code** button and a **Resend code**
+   button, and the email contains a 6-digit code (not only a link).
+3. Entering the correct code continues to `/reset-password`, where the new password is set.
+4. Entering a wrong or expired code shows the invalid/expired message and stays on the page.
+5. Resending is blocked for 60 seconds, then works again.

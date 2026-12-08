@@ -635,14 +635,14 @@ export default function ClientProfile() {
                     />
                   </label>
                   <label className="client-profile-form-field client-profile-about-field" htmlFor="client-profile-project-interests">
-                    <span>Skills or project interests</span>
+                    <span>Skills</span>
                     <textarea
                       id="client-profile-project-interests"
                       name="projectInterests"
                       rows="2"
                       value={aboutDraft.projectInterests}
                       onChange={updateAboutField}
-                      placeholder="Add skills or kinds of projects you’re interested in."
+                      placeholder="React, WordPress, UI design (separate with commas)"
                     />
                   </label>
                 </div>
@@ -660,10 +660,10 @@ export default function ClientProfile() {
                       : <p>No service interests added yet.</p>}
                   </div>
                   <div className="client-profile-about-block client-profile-interests">
-                    <h3>Skills or project interests</h3>
+                    <h3>Skills</h3>
                     {projectInterests.length
                       ? <div className="client-profile-interest-tags">{projectInterests.map((interest, index) => <span key={`${interest}-${index}`}>{interest}</span>)}</div>
-                      : <p>No skills or project interests added yet.</p>}
+                      : <p>No skills added yet.</p>}
                   </div>
                 </>
               )}

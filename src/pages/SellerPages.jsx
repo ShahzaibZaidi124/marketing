@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   Languages,
   LogOut,
+  Mail,
   MapPin,
   MessageCircle,
   Pencil,
@@ -139,31 +140,20 @@ export function SellerRegistration() {
   const { user, loading: authLoading } = useAuth();
   const existingDraft = location.state?.sellerDraft;
   const [errors, setErrors] = useState({});
-  const [avatarPreview, setAvatarPreview] = useState(existingDraft?.avatar || "");
   const [authError, setAuthError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // The sign-up screen first offers Google or email. Choosing email reveals the
+  // registration form; an already signed-in visitor has nothing to choose, so the
+  // form shows straight away.
+  const [emailFlow, setEmailFlow] = useState(Boolean(user));
+
+  useEffect(() => {
+    if (user) setEmailFlow(true);
+  }, [user]);
 
   const clearError = (event) => {
     const { name } = event.target;
     if (name) setErrors((current) => ({ ...current, [name]: "" }));
-  };
-
-  const handleAvatarChange = (event) => {
-    const file = event.target.files?.[0];
-    setErrors((current) => ({ ...current, avatar: "" }));
-    if (!file) return;
-    if (!imageTypes.includes(file.type)) {
-      setErrors((current) => ({ ...current, avatar: "Choose a JPG, PNG or WebP image." }));
-      event.target.value = "";
-      return;
-    }
-    if (file.size > maxAvatarSize) {
-      setErrors((current) => ({ ...current, avatar: "Profile images must be 5 MB or smaller." }));
-      event.target.value = "";
-      return;
-    }
-    if (avatarPreview.startsWith("blob:")) URL.revokeObjectURL(avatarPreview);
-    setAvatarPreview(URL.createObjectURL(file));
   };
 
   const submitRegistration = async (event) => {
@@ -171,27 +161,15 @@ export function SellerRegistration() {
     const form = event.currentTarget;
     const values = form.elements;
     const nextErrors = {};
-    const fullName = values.namedItem("fullName").value.trim();
     const username = values.namedItem("username").value.trim();
     const email = normalizeEmail(values.namedItem("email").value);
     const password = user ? "" : values.namedItem("password").value;
-    const about = values.namedItem("about").value.trim();
-    const skills = values.namedItem("skills").value.split(",").map((skill) => skill.trim()).filter(Boolean);
-    const experience = values.namedItem("experience").value;
-    const portfolioUrl = values.namedItem("portfolioUrl").value.trim();
 
-    if (fullName.length < 2) nextErrors.fullName = "Enter your full name.";
     if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) nextErrors.username = "Use 3–20 letters, numbers or underscores.";
     const emailError = getEmailValidationError(email);
     if (emailError) nextErrors.email = emailError;
     const passwordError = user ? "" : getRegistrationPasswordError(password);
     if (passwordError) nextErrors.password = passwordError;
-    if (about.length < 20) nextErrors.about = "Tell customers a little more about yourself (at least 20 characters).";
-    if (skills.length === 0) nextErrors.skills = "Add at least one skill, separated by commas.";
-    if (!experience) nextErrors.experience = "Select your experience level.";
-    if (errors.avatar) nextErrors.avatar = errors.avatar;
-    if (portfolioUrl && !isHttpUrl(portfolioUrl)) nextErrors.portfolioUrl = "Enter a valid URL starting with http:// or https://.";
-    if (!values.namedItem("terms").checked) nextErrors.terms = "You must agree to the Terms and Conditions to continue.";
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -200,16 +178,9 @@ export function SellerRegistration() {
       return;
     }
 
-    const sellerDetails = { about, skills, experience, portfolioUrl };
     const sellerDraft = {
-      fullName,
       username: username.toLowerCase(),
       email,
-      about,
-      skills,
-      experience,
-      portfolioUrl,
-      avatar: avatarPreview,
     };
 
     setSubmitting(true);
@@ -221,8 +192,13 @@ export function SellerRegistration() {
           setErrors((current) => ({ ...current, username: duplicateUsernameMessage }));
           return;
         }
-        // Existing signed-in account: save the seller profile details (never the role) and
-        // then enable the seller capability for this authenticated, verified account.
+        // Registration no longer collects seller profile details, so an existing
+        // signed-in account keeps its stored full name and seller details (never
+        // wiped) and only its username is refreshed before the seller capability is
+        // enabled for this authenticated, verified account.
+        const existingProfile = await getUserProfile(user.id);
+        const fullName = existingProfile?.full_name || user.user_metadata?.full_name || "";
+        const sellerDetails = existingProfile?.seller_details || user.user_metadata?.seller_details || {};
         await saveUserProfile({
           userId: user.id,
           email: user.email || email,
@@ -236,13 +212,12 @@ export function SellerRegistration() {
           seller_details: sellerDetails,
         });
         await grantSellerAccess();
+        sellerDraft.fullName = fullName;
       } else {
         const signup = await signUpWithEmail({
           email,
           password,
-          fullName,
           username: sellerDraft.username,
-          sellerDetails,
         });
         accountExists = Boolean(signup.user);
         if (!signup.user?.id) throw new Error("Supabase created no user account. Please try again.");
@@ -293,107 +268,94 @@ export function SellerRegistration() {
   };
 
   return (
-    <main className="market-section seller-page seller-form-page">
+    <main className="market-section seller-page signup-page">
       <Link className="seller-back-link" to="/seller"><ArrowLeft size={14} /> Back to Become a Seller</Link>
-      <div className="seller-form-layout">
-        <section className="seller-form-intro">
-          <SellerPageHeading
-            eyebrow="YOUR SELLER PROFILE STARTS HERE"
-            title="Create a seller account"
-            description="Register with email and password or continue with Google. Your account is managed securely by Supabase."
-          />
-          <div className="seller-form-aside-card">
-            <span className="seller-form-aside-icon"><ShieldAlert size={20} /></span>
-            <h2>Seller account</h2>
-            <p>Your account and text profile details are saved in Supabase. Profile pictures and portfolio files are only previewed locally.</p>
-            <span className="seller-form-aside-step"><CheckCircle2 size={14} /> Create or update your Supabase account</span>
-            <span className="seller-form-aside-step"><CheckCircle2 size={14} /> Save your seller profile details</span>
-            <span className="seller-form-aside-step"><CheckCircle2 size={14} /> Preview the seller workspace</span>
+      <div className="signup-layout">
+        <section className="signup-brand" aria-label="About NexTech">
+          <span className="signup-brand-lockup">
+            <span className="signup-brand-mark" aria-hidden="true">N</span>
+            <span className="signup-brand-name">NexTech</span>
+          </span>
+          <h2 className="signup-brand-title">Welcome to NexTech</h2>
+          <p className="signup-brand-copy">NexTech is a marketplace for website services. Customers browse trusted developers and buy the packages they need, while sellers publish their skills, pricing and portfolio in one place.</p>
+          <ul className="signup-brand-points">
+            <li><Check size={16} /> Showcase your skills and portfolio</li>
+            <li><Check size={16} /> Sell website packages with clear pricing</li>
+            <li><Check size={16} /> Manage orders and messages in one workspace</li>
+          </ul>
+          <div className="signup-visual" aria-hidden="true">
+            <div className="signup-visual-head">
+              <span className="signup-visual-title">Website services</span>
+              <span className="signup-visual-badge">Live marketplace</span>
+            </div>
+            <ul className="signup-visual-list">
+              <li className="signup-visual-row">
+                <span className="signup-visual-service"><strong>Landing page build</strong><small>React · 5 days delivery</small></span>
+                <span className="signup-visual-price">PKR 45,000</span>
+              </li>
+              <li className="signup-visual-row">
+                <span className="signup-visual-service"><strong>WordPress store setup</strong><small>WooCommerce · 7 days delivery</small></span>
+                <span className="signup-visual-price">PKR 60,000</span>
+              </li>
+              <li className="signup-visual-row">
+                <span className="signup-visual-service"><strong>UI design refresh</strong><small>Figma · 3 days delivery</small></span>
+                <span className="signup-visual-price">PKR 30,000</span>
+              </li>
+            </ul>
           </div>
         </section>
 
-        <form className="seller-form-card" onSubmit={submitRegistration} noValidate>
+        <section className="signup-card">
+          <header className="signup-card-head">
+            <span className="market-eyebrow">SIGN UP</span>
+            <h1>Create your NexTech account</h1>
+            <p>{user ? "Continue to set up your seller profile." : "Choose how you would like to sign up to buy or sell website services on NexTech."}</p>
+          </header>
+
           {!user && <GoogleOAuthButton />}
-          {!user && <div className="google-oauth-divider"><span>OR CREATE AN ACCOUNT WITH EMAIL</span></div>}
-          <div className="seller-form-card-heading">
-            <span className="seller-form-step-number">01</span>
-            <div><h2>Seller information</h2></div>
-          </div>
-          <div className="seller-form-grid">
-            <div className="seller-field">
-              <label htmlFor="sellerFullName">Full name</label>
-              <input id="sellerFullName" name="fullName" autoComplete="name" defaultValue={existingDraft?.fullName || user?.user_metadata?.full_name || ""} onChange={clearError} placeholder="Your name" aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "sellerFullName-error" : undefined} />
-              <ErrorMessage id="sellerFullName-error">{errors.fullName}</ErrorMessage>
-            </div>
-            <div className="seller-field">
-              <label htmlFor="sellerUsername">Username</label>
-              <input id="sellerUsername" name="username" autoComplete="username" defaultValue={existingDraft?.username || ""} onChange={clearError} placeholder="e.g. samdev" aria-invalid={Boolean(errors.username)} aria-describedby={errors.username ? "sellerUsername-error" : "sellerUsername-help"} />
-              <span className="seller-field-hint" id="sellerUsername-help">Username is checked for availability when your profile is saved.</span>
-              <ErrorMessage id="sellerUsername-error">{errors.username}</ErrorMessage>
-            </div>
-            <div className="seller-field seller-field-full">
-              <label htmlFor="sellerEmail">Email address</label>
-              <input id="sellerEmail" name="email" type="email" autoComplete="email" defaultValue={existingDraft?.email || user?.email || ""} onChange={clearError} placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "sellerEmail-error" : undefined} />
-              <ErrorMessage id="sellerEmail-error">{errors.email}</ErrorMessage>
-            </div>
-            {!user && (
-              <div className="seller-field seller-field-full">
-                <label htmlFor="sellerPassword">Password</label>
-                <input id="sellerPassword" name="password" type="password" autoComplete="new-password" onChange={clearError} placeholder="At least 8 characters" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "sellerPassword-error" : "sellerPassword-help"} />
-                <span className="seller-field-hint" id="sellerPassword-help">Sent directly to Supabase Auth; the NexTech app never reads or stores your password.</span>
-                <ErrorMessage id="sellerPassword-error">{errors.password}</ErrorMessage>
+          {!user && <div className="google-oauth-divider"><span>OR</span></div>}
+          {!user && !emailFlow && (
+            <button className="signup-email-button" type="button" onClick={() => setEmailFlow(true)}>
+              <Mail size={18} aria-hidden="true" /> Continue with Email
+            </button>
+          )}
+
+          {emailFlow && (
+            <form className="signup-form" onSubmit={submitRegistration} noValidate>
+              <div className="seller-form-card-heading">
+                <div><h2>Account details</h2></div>
               </div>
-            )}
-            <div className="seller-field seller-field-full">
-              <label htmlFor="sellerAvatar">Profile picture <span className="seller-optional">Optional · JPG, PNG or WebP up to 5 MB</span></label>
-              <div className="seller-avatar-upload">
-                <span className="seller-avatar-preview">{avatarPreview ? <img src={avatarPreview} alt="Profile preview" /> : <UserRound size={21} />}</span>
-                <input id="sellerAvatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarChange} aria-describedby={errors.avatar ? "sellerAvatar-error" : "sellerAvatar-help"} aria-invalid={Boolean(errors.avatar)} />
+              <div className="seller-form-grid">
+                <div className="seller-field seller-field-full">
+                  <label htmlFor="sellerEmail">Email address</label>
+                  <input id="sellerEmail" name="email" type="email" autoComplete="email" defaultValue={existingDraft?.email || user?.email || ""} onChange={clearError} placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "sellerEmail-error" : undefined} />
+                  <ErrorMessage id="sellerEmail-error">{errors.email}</ErrorMessage>
+                </div>
+                <div className="seller-field seller-field-full">
+                  <label htmlFor="sellerUsername">Username</label>
+                  <input id="sellerUsername" name="username" autoComplete="username" defaultValue={existingDraft?.username || user?.user_metadata?.username || ""} onChange={clearError} placeholder="e.g. samdev" aria-invalid={Boolean(errors.username)} aria-describedby={errors.username ? "sellerUsername-error" : "sellerUsername-help"} />
+                  <span className="seller-field-hint" id="sellerUsername-help">Use 3–20 letters, numbers, or underscores. You can update this later in your profile.</span>
+                  <ErrorMessage id="sellerUsername-error">{errors.username}</ErrorMessage>
+                </div>
+                {!user && (
+                  <div className="seller-field seller-field-full">
+                    <label htmlFor="sellerPassword">Password</label>
+                    <input id="sellerPassword" name="password" type="password" autoComplete="new-password" onChange={clearError} placeholder="At least 8 characters" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "sellerPassword-error" : "sellerPassword-help"} />
+                    <span className="seller-field-hint" id="sellerPassword-help">Sent directly to Supabase Auth; the NexTech app never reads or stores your password.</span>
+                    <ErrorMessage id="sellerPassword-error">{errors.password}</ErrorMessage>
+                  </div>
+                )}
               </div>
-              <span className="seller-field-hint" id="sellerAvatar-help">Image upload is not configured; this is a local preview only.</span>
-              <ErrorMessage id="sellerAvatar-error">{errors.avatar}</ErrorMessage>
-            </div>
-            <div className="seller-field seller-field-full">
-              <label htmlFor="sellerAbout">About yourself</label>
-              <textarea id="sellerAbout" name="about" rows="4" defaultValue={existingDraft?.about || ""} onChange={clearError} placeholder="Introduce yourself and the website projects you enjoy working on." aria-invalid={Boolean(errors.about)} aria-describedby={errors.about ? "sellerAbout-error" : undefined} />
-              <ErrorMessage id="sellerAbout-error">{errors.about}</ErrorMessage>
-            </div>
-            <div className="seller-field seller-field-full">
-              <label htmlFor="sellerSkills">Skills</label>
-              <input id="sellerSkills" name="skills" defaultValue={existingDraft?.skills?.join(", ") || ""} onChange={clearError} placeholder="React, WordPress, UI design (separate with commas)" aria-invalid={Boolean(errors.skills)} aria-describedby={errors.skills ? "sellerSkills-error" : "sellerSkills-help"} />
-              <span className="seller-field-hint" id="sellerSkills-help">Add skills and technologies, separated by commas.</span>
-              <ErrorMessage id="sellerSkills-error">{errors.skills}</ErrorMessage>
-            </div>
-            <div className="seller-field">
-              <label htmlFor="sellerExperience">Experience level</label>
-              <select id="sellerExperience" name="experience" defaultValue={existingDraft?.experience || ""} onChange={clearError} aria-invalid={Boolean(errors.experience)} aria-describedby={errors.experience ? "sellerExperience-error" : undefined}>
-                <option value="">Select experience</option>
-                <option value="Beginner">Beginner</option>
-                <option value="Intermediate">Intermediate</option>
-                <option value="Experienced">Experienced</option>
-              </select>
-              <ErrorMessage id="sellerExperience-error">{errors.experience}</ErrorMessage>
-            </div>
-            <div className="seller-field">
-              <label htmlFor="sellerPortfolioUrl">Portfolio website <span className="seller-optional">Optional</span></label>
-              <input id="sellerPortfolioUrl" name="portfolioUrl" type="url" defaultValue={existingDraft?.portfolioUrl || ""} onChange={clearError} placeholder="https://yourportfolio.com" aria-invalid={Boolean(errors.portfolioUrl)} aria-describedby={errors.portfolioUrl ? "sellerPortfolioUrl-error" : undefined} />
-              <ErrorMessage id="sellerPortfolioUrl-error">{errors.portfolioUrl}</ErrorMessage>
-            </div>
-            <div className="seller-field seller-field-full">
-              <label className="seller-terms-label">
-                <input id="sellerTerms" name="terms" type="checkbox" onChange={clearError} aria-invalid={Boolean(errors.terms)} aria-describedby={errors.terms ? "sellerTerms-error" : undefined} />
-                <span>I agree to the <a href="mailto:hello@techstudio.pk?subject=Terms%20and%20conditions%20request">Terms and Conditions</a></span>
-              </label>
-              <ErrorMessage id="sellerTerms-error">{errors.terms}</ErrorMessage>
-            </div>
-          </div>
-          {authError && <p className="google-oauth-error" role="alert">{authError}</p>}
-          <button className="market-button market-button-primary seller-submit-button" type="submit" disabled={submitting || authLoading} aria-busy={submitting}>
-            {authLoading ? "Checking account…" : submitting ? (user ? "Saving profile…" : "Creating account…") : user ? "Save seller profile" : "Create account & continue"} <ArrowRight size={15} />
-          </button>
-          <p className="seller-form-footer">Already have an account? <Link to="/seller/login">Log in</Link></p>
-          <p className="seller-no-password-note"><ShieldAlert size={13} /> Passwords are handled by Supabase. Selected files remain on this device and are not uploaded.</p>
-        </form>
+              {authError && <p className="google-oauth-error" role="alert">{authError}</p>}
+              <button className="market-button market-button-primary seller-submit-button" type="submit" disabled={submitting || authLoading} aria-busy={submitting}>
+                {authLoading ? "Checking account…" : submitting ? (user ? "Saving…" : "Creating account…") : user ? "Continue" : "Create account & continue"} <ArrowRight size={15} />
+              </button>
+              <p className="seller-no-password-note"><ShieldAlert size={13} /> Passwords are handled by Supabase and are never stored by NexTech.</p>
+            </form>
+          )}
+
+          <p className="signup-switch">Already have an account? <Link to="/seller/login">Sign in</Link></p>
+        </section>
       </div>
     </main>
   );

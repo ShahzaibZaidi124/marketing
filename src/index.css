@@ -3900,4 +3900,124 @@ main .dashboard-nav-item { font-size: 15px !important; }
   border-color: transparent !important;
 }
 
+/* ============================================================================
+   SIGN-UP PAGE REDESIGN  (route /seller/register)
+   ----------------------------------------------------------------------------
+   A flat, NexTech-branded sign-up screen: brand, welcome copy and a static
+   marketplace preview on the left, and the Google / email options with the
+   existing registration form on the right. White surfaces (#FFFFFF), secondary
+   tiles (#F8FAFC), #E5E7EB borders and a single blue accent (#2563EB) - kept
+   deliberately free of shadows, gradients, glows and decorative shapes so it
+   reads as a clean product page, not generated artwork.
+   ========================================================================== */
+
+.signup-page { padding-top: 34px; }
+
+.signup-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: 56px;
+}
+
+/* -- Left: brand + marketplace preview ------------------------------------ */
+.signup-brand { min-width: 0; }
+.signup-brand-lockup { display: inline-flex; align-items: center; gap: 10px; }
+.signup-brand-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #E5E7EB;
+  border-radius: 9px;
+  color: #2563EB;
+  background: #F8FAFC;
+  font: 600 17px "Poppins", sans-serif;
+}
+.signup-brand-name { color: #111827; font: 600 20px "Poppins", sans-serif; letter-spacing: -.03em; }
+.signup-brand-title { margin: 26px 0 0; font: 600 clamp(26px, 3vw, 34px)/1.2 "Poppins", sans-serif; letter-spacing: -.03em; }
+.signup-brand-copy { margin: 14px 0 0; max-width: 48ch; color: #64748B; font-size: 15px; line-height: 1.7; }
+.signup-brand-points { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.signup-brand-points li { display: flex; align-items: flex-start; gap: 10px; color: #334155; font-size: 14px; line-height: 1.5; }
+.signup-brand-points li svg { flex: 0 0 auto; margin-top: 2px; color: #2563EB; }
+
+.signup-visual {
+  margin-top: 30px;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+.signup-visual-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #E5E7EB;
+  background: #F8FAFC;
+}
+.signup-visual-title { color: #111827; font: 600 14px "Poppins", sans-serif; }
+.signup-visual-badge { color: #2563EB; font-size: 12px; font-weight: 500; }
+.signup-visual-list { margin: 0; padding: 0; list-style: none; }
+.signup-visual-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; }
+.signup-visual-row + .signup-visual-row { border-top: 1px solid #E5E7EB; }
+.signup-visual-service { display: grid; gap: 3px; min-width: 0; }
+.signup-visual-service strong { color: #111827; font-size: 14px; font-weight: 600; }
+.signup-visual-service small { color: #64748B; font-size: 12px; }
+.signup-visual-price { flex: 0 0 auto; color: #2563EB; font-size: 13px; font-weight: 600; }
+
+/* -- Right: options + the existing registration form ---------------------- */
+main .signup-card {
+  width: 100%;
+  padding: 32px;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  background: #FFFFFF;
+}
+.signup-card-head { margin-bottom: 22px; }
+.signup-card-head h1 { margin: 9px 0 0; font-size: clamp(24px, 2.4vw, 30px); line-height: 1.25; }
+.signup-card-head p { margin: 12px 0 0; color: #64748B; font-size: 14px; line-height: 1.6; }
+
+.signup-email-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #FFFFFF;
+  background: #2563EB;
+  font: 500 14px "Inter", sans-serif;
+  cursor: pointer;
+  transition: background .2s;
+}
+.signup-email-button:hover { background: #1D4ED8; }
+.signup-email-button:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+.signup-email-button svg { flex: 0 0 auto; }
+
+.signup-form { margin-top: 4px; }
+main .signup-form .seller-submit-button { background: #2563EB !important; }
+main .signup-form .seller-submit-button:hover { background: #1D4ED8 !important; }
+.signup-switch { margin: 20px 0 0; text-align: center; color: #64748B; font-size: 14px; }
+.signup-switch a { font-weight: 600; }
+
+@media (max-width: 900px) {
+  .signup-layout { grid-template-columns: 1fr; gap: 34px; }
+  main .signup-card { padding: 24px; }
+}
+
+@media (max-width: 560px) {
+  .signup-page { padding-top: 22px; }
+  .signup-layout { gap: 26px; }
+  main .signup-card { padding: 20px; border-radius: 14px; }
+  .signup-brand-title { margin-top: 20px; }
+  .signup-brand-points { margin-top: 18px; }
+  .signup-visual { display: none; }
+  .signup-visual-row { padding: 12px 15px; }
+}
+
 

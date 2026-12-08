@@ -174,7 +174,7 @@ export default function ServiceOrder() {
             )}
             {catalogService?.packages.length > 0 && (
               <div className="service-order-field service-order-package-select">
-                <label htmlFor="packageId">Package <span>*</span></label>
+                <label htmlFor="packageId">Package</label>
                 <select
                   id="packageId"
                   value={packageId}
@@ -198,7 +198,7 @@ export default function ServiceOrder() {
             </div>
             <div className="service-order-fields">
               <div className="service-order-field service-order-field-full">
-                <label htmlFor="projectName">Project name <span>*</span></label>
+                <label htmlFor="projectName">Project name</label>
                 <input
                   id="projectName"
                   name="projectName"
@@ -213,7 +213,7 @@ export default function ServiceOrder() {
                 <FieldError id="projectName-error">{fieldErrors.projectName}</FieldError>
               </div>
               <div className="service-order-field service-order-field-full">
-                <label htmlFor="orderDescription">Order description <span>*</span></label>
+                <label htmlFor="orderDescription">Order description</label>
                 <textarea
                   id="orderDescription"
                   name="orderDescription"

@@ -317,28 +317,28 @@ export function SellerRegistration() {
           {!user && <div className="google-oauth-divider"><span>OR CREATE AN ACCOUNT WITH EMAIL</span></div>}
           <div className="seller-form-card-heading">
             <span className="seller-form-step-number">01</span>
-            <div><h2>Seller information</h2><p>Fields marked <span>*</span> are required.</p></div>
+            <div><h2>Seller information</h2></div>
           </div>
           <div className="seller-form-grid">
             <div className="seller-field">
-              <label htmlFor="sellerFullName">Full name <span>*</span></label>
+              <label htmlFor="sellerFullName">Full name</label>
               <input id="sellerFullName" name="fullName" autoComplete="name" defaultValue={existingDraft?.fullName || user?.user_metadata?.full_name || ""} onChange={clearError} placeholder="Your name" aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "sellerFullName-error" : undefined} />
               <ErrorMessage id="sellerFullName-error">{errors.fullName}</ErrorMessage>
             </div>
             <div className="seller-field">
-              <label htmlFor="sellerUsername">Username <span>*</span></label>
+              <label htmlFor="sellerUsername">Username</label>
               <input id="sellerUsername" name="username" autoComplete="username" defaultValue={existingDraft?.username || ""} onChange={clearError} placeholder="e.g. samdev" aria-invalid={Boolean(errors.username)} aria-describedby={errors.username ? "sellerUsername-error" : "sellerUsername-help"} />
               <span className="seller-field-hint" id="sellerUsername-help">Username is checked for availability when your profile is saved.</span>
               <ErrorMessage id="sellerUsername-error">{errors.username}</ErrorMessage>
             </div>
             <div className="seller-field seller-field-full">
-              <label htmlFor="sellerEmail">Email address <span>*</span></label>
+              <label htmlFor="sellerEmail">Email address</label>
               <input id="sellerEmail" name="email" type="email" autoComplete="email" defaultValue={existingDraft?.email || user?.email || ""} onChange={clearError} placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "sellerEmail-error" : undefined} />
               <ErrorMessage id="sellerEmail-error">{errors.email}</ErrorMessage>
             </div>
             {!user && (
               <div className="seller-field seller-field-full">
-                <label htmlFor="sellerPassword">Password <span>*</span></label>
+                <label htmlFor="sellerPassword">Password</label>
                 <input id="sellerPassword" name="password" type="password" autoComplete="new-password" onChange={clearError} placeholder="At least 8 characters" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "sellerPassword-error" : "sellerPassword-help"} />
                 <span className="seller-field-hint" id="sellerPassword-help">Sent directly to Supabase Auth; the NexTech app never reads or stores your password.</span>
                 <ErrorMessage id="sellerPassword-error">{errors.password}</ErrorMessage>
@@ -354,18 +354,18 @@ export function SellerRegistration() {
               <ErrorMessage id="sellerAvatar-error">{errors.avatar}</ErrorMessage>
             </div>
             <div className="seller-field seller-field-full">
-              <label htmlFor="sellerAbout">About yourself <span>*</span></label>
+              <label htmlFor="sellerAbout">About yourself</label>
               <textarea id="sellerAbout" name="about" rows="4" defaultValue={existingDraft?.about || ""} onChange={clearError} placeholder="Introduce yourself and the website projects you enjoy working on." aria-invalid={Boolean(errors.about)} aria-describedby={errors.about ? "sellerAbout-error" : undefined} />
               <ErrorMessage id="sellerAbout-error">{errors.about}</ErrorMessage>
             </div>
             <div className="seller-field seller-field-full">
-              <label htmlFor="sellerSkills">Skills <span>*</span></label>
+              <label htmlFor="sellerSkills">Skills</label>
               <input id="sellerSkills" name="skills" defaultValue={existingDraft?.skills?.join(", ") || ""} onChange={clearError} placeholder="React, WordPress, UI design (separate with commas)" aria-invalid={Boolean(errors.skills)} aria-describedby={errors.skills ? "sellerSkills-error" : "sellerSkills-help"} />
               <span className="seller-field-hint" id="sellerSkills-help">Add skills and technologies, separated by commas.</span>
               <ErrorMessage id="sellerSkills-error">{errors.skills}</ErrorMessage>
             </div>
             <div className="seller-field">
-              <label htmlFor="sellerExperience">Experience level <span>*</span></label>
+              <label htmlFor="sellerExperience">Experience level</label>
               <select id="sellerExperience" name="experience" defaultValue={existingDraft?.experience || ""} onChange={clearError} aria-invalid={Boolean(errors.experience)} aria-describedby={errors.experience ? "sellerExperience-error" : undefined}>
                 <option value="">Select experience</option>
                 <option value="Beginner">Beginner</option>
@@ -382,7 +382,7 @@ export function SellerRegistration() {
             <div className="seller-field seller-field-full">
               <label className="seller-terms-label">
                 <input id="sellerTerms" name="terms" type="checkbox" onChange={clearError} aria-invalid={Boolean(errors.terms)} aria-describedby={errors.terms ? "sellerTerms-error" : undefined} />
-                <span>I agree to the <a href="mailto:hello@techstudio.pk?subject=Terms%20and%20conditions%20request">Terms and Conditions</a> <span>*</span></span>
+                <span>I agree to the <a href="mailto:hello@techstudio.pk?subject=Terms%20and%20conditions%20request">Terms and Conditions</a></span>
               </label>
               <ErrorMessage id="sellerTerms-error">{errors.terms}</ErrorMessage>
             </div>
@@ -572,7 +572,7 @@ export function SellerProfileSetup() {
         <form className="seller-form-card seller-profile-form" onSubmit={completeProfile} noValidate>
           <div className="seller-form-card-heading">
             <span className="seller-form-step-number">02</span>
-            <div><h2>Professional profile</h2><p>Fields marked <span>*</span> are required to save your profile.</p></div>
+            <div><h2>Professional profile</h2></div>
           </div>
           <div className="seller-profile-completion">
             <div className="seller-profile-completion-top"><span>Profile completion</span><strong>{completion}%</strong></div>
@@ -591,28 +591,28 @@ export function SellerProfileSetup() {
 
           <div className="seller-form-grid">
             <div className="seller-field">
-              <label htmlFor="profile-displayName">Display name <span>*</span></label>
+              <label htmlFor="profile-displayName">Display name</label>
               <input id="profile-displayName" name="displayName" value={profile.displayName} onChange={updateProfile} placeholder="Name customers will see" aria-invalid={Boolean(errors.displayName)} aria-describedby={errors.displayName ? "profile-displayName-error" : undefined} />
               <ErrorMessage id="profile-displayName-error">{errors.displayName}</ErrorMessage>
             </div>
             <div className="seller-field">
-              <label htmlFor="profile-professionalTitle">Professional title <span>*</span></label>
+              <label htmlFor="profile-professionalTitle">Professional title</label>
               <input id="profile-professionalTitle" name="professionalTitle" value={profile.professionalTitle} onChange={updateProfile} placeholder="e.g. WordPress & React Developer" aria-invalid={Boolean(errors.professionalTitle)} aria-describedby={errors.professionalTitle ? "profile-professionalTitle-error" : undefined} />
               <ErrorMessage id="profile-professionalTitle-error">{errors.professionalTitle}</ErrorMessage>
             </div>
             <div className="seller-field seller-field-full">
-              <label htmlFor="profile-about">About me <span>*</span></label>
+              <label htmlFor="profile-about">About me</label>
               <textarea id="profile-about" name="about" rows="4" value={profile.about} onChange={updateProfile} placeholder="Describe your background, approach and the projects you enjoy." aria-invalid={Boolean(errors.about)} aria-describedby={errors.about ? "profile-about-error" : undefined} />
               <ErrorMessage id="profile-about-error">{errors.about}</ErrorMessage>
             </div>
             <div className="seller-field seller-field-full">
-              <label htmlFor="profile-skills">Skills and technologies <span>*</span></label>
+              <label htmlFor="profile-skills">Skills and technologies</label>
               <input id="profile-skills" name="skills" value={profile.skills} onChange={updateProfile} placeholder="React, WordPress, Figma" aria-invalid={Boolean(errors.skills)} aria-describedby={errors.skills ? "profile-skills-error" : "profile-skills-help"} />
               <span className="seller-field-hint" id="profile-skills-help">Separate skills with commas.</span>
               <ErrorMessage id="profile-skills-error">{errors.skills}</ErrorMessage>
             </div>
             <div className="seller-field">
-              <label htmlFor="profile-experience">Experience <span>*</span></label>
+              <label htmlFor="profile-experience">Experience</label>
               <select id="profile-experience" name="experience" value={profile.experience} onChange={updateProfile} aria-invalid={Boolean(errors.experience)} aria-describedby={errors.experience ? "profile-experience-error" : undefined}>
                 <option value="">Select experience</option>
                 <option value="Beginner">Beginner</option>

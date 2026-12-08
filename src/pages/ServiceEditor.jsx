@@ -89,7 +89,7 @@ function ServicePackageEditor({ packageOption, index, error, onToggle, onChange 
             const fieldId = `package-${packageId}-${field.name}`;
             return (
               <div className={`seller-field${field.name === "description" ? " seller-field-full" : ""}`} key={field.name}>
-                <label htmlFor={fieldId}>{field.label} <span>*</span></label>
+                <label htmlFor={fieldId}>{field.label}</label>
                 <input
                   id={fieldId}
                   type={field.type}
@@ -438,12 +438,12 @@ export default function ServiceEditor() {
             {errors.form && <div className="seller-service-inline-error" role="alert">{errors.form}</div>}
             <div className="seller-form-grid">
               <div className="seller-field seller-field-full">
-                <label htmlFor="service-title">Service title <span>*</span></label>
+                <label htmlFor="service-title">Service title</label>
                 <input id="service-title" name="title" value={form.title} onChange={updateForm} placeholder="I will create a professional business website" aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? "service-title-error" : undefined} />
                 <ServiceFieldError id="service-title-error">{errors.title}</ServiceFieldError>
               </div>
               <div className="seller-field">
-                <label htmlFor="service-categoryId">Category <span>*</span></label>
+                <label htmlFor="service-categoryId">Category</label>
                 <select id="service-categoryId" name="categoryId" value={form.categoryId} onChange={updateForm} disabled={categoriesLoading} aria-invalid={Boolean(errors.categoryId)} aria-describedby={errors.categoryId ? "service-categoryId-error" : undefined}>
                   <option value="">{categoriesLoading ? "Loading categories…" : "Choose a category"}</option>
                   {categoryOptions.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}
@@ -452,20 +452,20 @@ export default function ServiceEditor() {
                 <ServiceFieldError id="service-categoryId-error">{errors.categoryId}</ServiceFieldError>
               </div>
               <div className="seller-field">
-                <label htmlFor="service-tags">Search tags <span>*</span></label>
+                <label htmlFor="service-tags">Search tags</label>
                 <input id="service-tags" name="tags" value={form.tags} onChange={updateForm} placeholder="business, responsive, wordpress" aria-invalid={Boolean(errors.tags)} aria-describedby={errors.tags ? "service-tags-error" : "service-tags-help"} />
                 <span className="seller-field-hint" id="service-tags-help">Separate keywords with commas.</span>
                 <ServiceFieldError id="service-tags-error">{errors.tags}</ServiceFieldError>
                 {parsedTags.length > 0 && <div className="seller-service-chip-list">{parsedTags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
               </div>
               <div className="seller-field seller-field-full">
-                <label htmlFor="service-description">Service description <span>*</span></label>
+                <label htmlFor="service-description">Service description</label>
                 <textarea id="service-description" name="description" rows="6" value={form.description} onChange={updateForm} placeholder="Explain what you offer, who your service is for, what's included and what makes your approach useful." aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "service-description-error" : "service-description-help"} />
                 <span className="seller-field-hint" id="service-description-help">Write a clear, specific description. Avoid guarantees you cannot make.</span>
                 <ServiceFieldError id="service-description-error">{errors.description}</ServiceFieldError>
               </div>
               <div className="seller-field seller-field-full">
-                <label htmlFor="service-technologies">Technologies <span>*</span></label>
+                <label htmlFor="service-technologies">Technologies</label>
                 <input id="service-technologies" name="technologies" value={form.technologies} onChange={updateForm} placeholder="React, HTML, CSS, JavaScript, WordPress" aria-invalid={Boolean(errors.technologies)} aria-describedby={errors.technologies ? "service-technologies-error" : "service-technologies-help"} />
                 <span className="seller-field-hint" id="service-technologies-help">Separate technologies with commas.</span>
                 <ServiceFieldError id="service-technologies-error">{errors.technologies}</ServiceFieldError>

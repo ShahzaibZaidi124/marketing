@@ -53,10 +53,10 @@ export default function Order() {
             <span>Do not enter payment details. Form details stay in this page and are not sent or saved.</span>
           </div>
           <form className="order-form" onSubmit={submit} noValidate>
-            <label htmlFor="order-name">Your name <span>*</span></label>
+            <label htmlFor="order-name">Your name</label>
             <input id="order-name" name="name" autoComplete="name" placeholder="How should we say hello?" value={form.name} onChange={update} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "name-error" : undefined} />
             {errors.name && <span className="form-error" id="name-error">{errors.name}</span>}
-            <label htmlFor="order-email">Email address <span>*</span></label>
+            <label htmlFor="order-email">Email address</label>
             <input id="order-email" name="email" type="email" autoComplete="email" placeholder="you@somewhere.com" value={form.email} onChange={update} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} />
             {errors.email && <span className="form-error" id="email-error">{errors.email}</span>}
             <label htmlFor="order-business">Your project or business <span className="optional">(optional)</span></label>

@@ -45,13 +45,17 @@ function ScrollToTop() {
 export default function App() {
   const { pathname } = useLocation();
   // "/admin-access" is a normal, header-bearing page; only the dashboard
-  // ("/admin" and its children) hides the site chrome.
+  // ("/admin" and its children) hides the site chrome. The registration page
+  // ("/seller/register") keeps the header but hides the footer, so it stays a
+  // focused sign-up form without site navigation below it.
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const hideSiteHeader = isAdminRoute;
+  const hideSiteFooter = isAdminRoute || pathname === "/seller/register";
 
   return (
     <>
       <ScrollToTop />
-      {!isAdminRoute && <Header />}
+      {!hideSiteHeader && <Header />}
       <Routes>
         <Route path="/admin-access" element={<RequireAuth><AdminAccess /></RequireAuth>} />
         <Route path="/admin/*" element={<RequireAdminAccess><AdminDashboard /></RequireAdminAccess>} />
@@ -83,7 +87,7 @@ export default function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {!isAdminRoute && <Footer />}
+      {!hideSiteFooter && <Footer />}
     </>
   );
 }

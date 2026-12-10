@@ -401,7 +401,7 @@ const profilePictureExtensions = {
   "image/webp": "webp",
 };
 const clientProfileColumns = "id, email, full_name, username, role, country, city, bio, services_interested, project_interests, avatar_path";
-export const duplicateUsernameMessage = "This username is already taken. Please choose another.";
+export const duplicateUsernameMessage = "This username is already taken. Please choose another username.";
 
 export function getDuplicateUsernameErrorMessage(error) {
   if (error?.code !== "23505") return "";
@@ -445,6 +445,30 @@ export async function isClientProfileUsernameTaken({ userId, username }) {
   if (error) {
     if (error.code === "PGRST202" || error.message?.includes("is_profile_username_taken")) {
       throw new Error("Username availability checking is not configured. Apply the NexTech username migration, then try again.");
+    }
+    throw error;
+  }
+  if (typeof data !== "boolean") {
+    throw new Error("The username availability check returned an invalid response.");
+  }
+  return data;
+}
+
+// Registration-time availability probe. public.is_username_available(text) is granted
+// to anon and returns only a boolean, so an anonymous visitor can check a username
+// without ever reading profile rows or another account's data. The key is normalized
+// with the same lower(btrim()) used by profiles_username_normalized_unique_idx, so the
+// probe and the unique index always agree on what counts as a duplicate.
+export async function checkUsernameAvailability(username) {
+  const normalizedUsername = normalizeUsername(username);
+  if (!normalizedUsername) return true;
+
+  const { data, error } = await getSupabaseClient().rpc("is_username_available", {
+    candidate_username: normalizedUsername,
+  });
+  if (error) {
+    if (error.code === "PGRST202" || error.message?.includes("is_username_available")) {
+      throw new Error("Username availability checking is not configured. Apply the NexTech username availability migration, then try again.");
     }
     throw error;
   }

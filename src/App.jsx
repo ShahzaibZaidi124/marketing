@@ -11,7 +11,6 @@ import Order from "./pages/Order.jsx";
 import ExploreServices from "./pages/ExploreServices.jsx";
 import ServiceDetails from "./pages/ServiceDetails.jsx";
 import ServiceOrder from "./pages/ServiceOrder.jsx";
-import PublicProfile from "./pages/PublicProfile.jsx";
 import Messages from "./pages/Messages.jsx";
 import CustomerDashboard from "./pages/CustomerDashboard.jsx";
 import ClientProfile from "./pages/ClientProfile.jsx";
@@ -68,7 +67,6 @@ export default function App() {
         <Route path="/services" element={<ExploreServices />} />
         <Route path="/services/:id/order" element={<ServiceOrder />} />
         <Route path="/services/:id" element={<ServiceDetails />} />
-        <Route path="/profile/:username" element={<PublicProfile />} />
         <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
         <Route path="/customer/dashboard" element={<CustomerDashboard />} />
         <Route path="/customer/orders/:orderId" element={<CustomerDashboard />} />

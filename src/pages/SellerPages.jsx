@@ -29,6 +29,7 @@ import {
   Star,
   Trash2,
   UserRound,
+  X,
 } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import DashboardLayout from "../components/DashboardLayout.jsx";
@@ -389,17 +390,24 @@ export function SellerProfileSetup() {
     displayName: sellerDraft?.displayName || sellerDraft?.fullName || "",
     professionalTitle: sellerDraft?.professionalTitle || "",
     about: sellerDraft?.about || "",
-    skills: sellerDraft?.skills?.join(", ") || "",
+    skills: Array.isArray(sellerDraft?.skills)
+      ? sellerDraft.skills.join(", ")
+      : sellerDraft?.skills || "",
     experience: sellerDraft?.experience || "",
     email: sellerDraft?.email || "",
-    whatsapp: sellerDraft?.whatsapp || "",
+    country: sellerDraft?.country || "",
+    city: sellerDraft?.city || "",
     portfolioLinks: Array.isArray(sellerDraft?.portfolioLinks)
       ? sellerDraft.portfolioLinks.join("\n")
       : sellerDraft?.portfolioUrl || "",
-    location: sellerDraft?.location || "",
-    languages: sellerDraft?.languages || "",
+    languages: Array.isArray(sellerDraft?.languages)
+      ? sellerDraft.languages
+      : typeof sellerDraft?.languages === "string"
+        ? sellerDraft.languages.split(/[,\n]/).map((language) => language.trim()).filter(Boolean)
+        : [],
     avatar: sellerDraft?.avatar || "",
   }));
+  const [languageInput, setLanguageInput] = useState("");
   const [portfolioFiles, setPortfolioFiles] = useState(sellerDraft?.portfolioFiles || []);
   const [errors, setErrors] = useState({});
   const [profileSaveError, setProfileSaveError] = useState("");
@@ -407,6 +415,13 @@ export function SellerProfileSetup() {
   const completedFields = ["displayName", "professionalTitle", "about", "skills", "experience"];
   const completion = Math.round((completedFields.filter((field) => profile[field].trim()).length / completedFields.length) * 100);
   const displayAvatar = profile.avatar.startsWith("blob:") ? profile.avatar : profilePictureUrl;
+  const previewSkills = profile.skills.split(",").map((skill) => skill.trim()).filter(Boolean);
+  const previewPortfolioLinks = profile.portfolioLinks.split(/\n|,/).map((url) => url.trim()).filter(Boolean);
+  const previewLanguages = profile.languages;
+  const previewLocation = [profile.city, profile.country].map((value) => value.trim()).filter(Boolean).join(", ");
+  const hasPreviewDetails = Boolean(
+    previewLocation || profile.about || previewSkills.length || profile.experience || previewLanguages.length || previewPortfolioLinks.length || portfolioFiles.length,
+  );
 
   if (authLoading) {
     return <main className="market-section seller-page seller-login-page"><p role="status">Checking your Supabase session…</p></main>;
@@ -436,6 +451,28 @@ export function SellerProfileSetup() {
     }
     if (profile.avatar.startsWith("blob:")) URL.revokeObjectURL(profile.avatar);
     setProfile((current) => ({ ...current, avatar: URL.createObjectURL(file) }));
+  };
+
+  const addLanguage = () => {
+    const value = languageInput.trim();
+    if (!value) return;
+    setProfile((current) => {
+      const normalized = value.toLowerCase();
+      const exists = current.languages.some((language) => language.trim().toLowerCase() === normalized);
+      return exists ? current : { ...current, languages: [...current.languages, value] };
+    });
+    setLanguageInput("");
+  };
+
+  const handleLanguageKeyDown = (event) => {
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      addLanguage();
+    }
+  };
+
+  const removeLanguage = (language) => {
+    setProfile((current) => ({ ...current, languages: current.languages.filter((item) => item !== language) }));
   };
 
   const updatePortfolioFiles = (event) => {
@@ -483,7 +520,6 @@ export function SellerProfileSetup() {
       ...sellerDraft,
       ...profile,
       email: profile.email.trim(),
-      whatsapp: profile.whatsapp.trim(),
       skills,
       portfolioLinks,
       portfolioFiles,
@@ -494,10 +530,8 @@ export function SellerProfileSetup() {
       skills,
       experience: profile.experience,
       contactEmail: profile.email.trim(),
-      whatsapp: profile.whatsapp.trim(),
       portfolioLinks,
-      location: profile.location.trim(),
-      languages: profile.languages.trim(),
+      languages: profile.languages,
     };
 
     setProfileSaving(true);
@@ -512,11 +546,15 @@ export function SellerProfileSetup() {
         email: user.email || "",
         fullName: profile.displayName.trim(),
         username: sellerDraft.username,
+        country: profile.country.trim(),
+        city: profile.city.trim(),
         sellerDetails,
       });
       await updateUserMetadata({
         full_name: profile.displayName.trim(),
         username: sellerDraft.username,
+        country: profile.country.trim(),
+        city: profile.city.trim(),
         seller_details: sellerDetails,
       });
       // Enable the seller capability for this authenticated, verified account. This is the
@@ -547,7 +585,6 @@ export function SellerProfileSetup() {
         title="Set up your profile"
         description="A clear profile helps customers understand your experience and the work you do."
       />
-      <DemoNotice>Profile text is saved to your Supabase profile when you complete this form. Profile pictures and portfolio files are only previewed locally and are not uploaded.</DemoNotice>
 
       <div className="seller-profile-setup-layout">
         <form className="seller-form-card seller-profile-form" onSubmit={completeProfile} noValidate>
@@ -603,17 +640,17 @@ export function SellerProfileSetup() {
               <ErrorMessage id="profile-experience-error">{errors.experience}</ErrorMessage>
             </div>
             <div className="seller-field">
-              <label htmlFor="profile-location">Location <span className="seller-optional">Optional</span></label>
-              <input id="profile-location" name="location" value={profile.location} onChange={updateProfile} placeholder="City, Country" />
+              <label htmlFor="profile-country">Country</label>
+              <input id="profile-country" name="country" autoComplete="country-name" value={profile.country} onChange={updateProfile} placeholder="e.g. Pakistan" />
+            </div>
+            <div className="seller-field">
+              <label htmlFor="profile-city">City</label>
+              <input id="profile-city" name="city" autoComplete="address-level2" value={profile.city} onChange={updateProfile} placeholder="e.g. Karachi" />
             </div>
             <div className="seller-field">
               <label htmlFor="profile-email">Contact email <span className="seller-optional">Optional</span></label>
               <input id="profile-email" name="email" type="email" autoComplete="email" value={profile.email} onChange={updateProfile} placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "profile-email-error" : undefined} />
               <ErrorMessage id="profile-email-error">{errors.email}</ErrorMessage>
-            </div>
-            <div className="seller-field">
-              <label htmlFor="profile-whatsapp">WhatsApp / contact number <span className="seller-optional">Optional</span></label>
-              <input id="profile-whatsapp" name="whatsapp" type="tel" autoComplete="tel" value={profile.whatsapp} onChange={updateProfile} placeholder="+92 300 1234567" />
             </div>
             <div className="seller-field seller-field-full">
               <label htmlFor="profile-portfolioLinks">Portfolio links <span className="seller-optional">Optional · One per line</span></label>
@@ -631,8 +668,19 @@ export function SellerProfileSetup() {
               {portfolioFiles.length > 0 && <ul className="seller-uploaded-file-list">{portfolioFiles.map((name) => <li key={name}><Check size={13} /> {name}</li>)}</ul>}
             </div>
             <div className="seller-field seller-field-full">
-              <label htmlFor="profile-languages">Languages <span className="seller-optional">Optional</span></label>
-              <div className="seller-input-with-icon"><Languages size={15} /><input id="profile-languages" name="languages" value={profile.languages} onChange={updateProfile} placeholder="e.g. English, Urdu" /></div>
+              <label htmlFor="profile-language-input">Languages <span className="seller-optional">Optional</span></label>
+              <div className="seller-language-entry">
+                <div className="seller-input-with-icon"><Languages size={15} /><input id="profile-language-input" name="languageInput" value={languageInput} onChange={(event) => setLanguageInput(event.target.value)} onKeyDown={handleLanguageKeyDown} placeholder="Type a language and press Enter" /></div>
+                <button className="market-button market-button-outline seller-language-add" type="button" onClick={addLanguage} disabled={!languageInput.trim()}>Add</button>
+              </div>
+              <span className="seller-field-hint">Add each language separately, for example English or Urdu.</span>
+              {profile.languages.length > 0 && (
+                <div className="seller-language-list">
+                  {profile.languages.map((language) => (
+                    <span key={language}>{language}<button type="button" onClick={() => removeLanguage(language)} aria-label={`Remove ${language}`}><X size={12} aria-hidden="true" /></button></span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <div className="seller-profile-form-actions">
@@ -647,16 +695,22 @@ export function SellerProfileSetup() {
         <aside className="seller-profile-preview">
           <span className="market-eyebrow">PROFILE PREVIEW</span>
           <div className="seller-profile-preview-avatar">{displayAvatar ? <img src={displayAvatar} alt="" /> : <UserRound size={24} />}</div>
-          <h2>{profile.displayName || "Your display name"}</h2>
-          <p>{profile.professionalTitle || "Your professional title"}</p>
-          {profile.location && <span className="seller-profile-preview-location"><MapPin size={13} /> {profile.location}</span>}
-          <div className="seller-profile-preview-divider" />
-          <h3>About</h3>
-          <p className="seller-profile-preview-about">{profile.about || "Your introduction will appear here."}</p>
-          <h3>Skills</h3>
-          <div className="seller-profile-skill-list">{profile.skills.split(",").map((skill) => skill.trim()).filter(Boolean).map((skill) => <span key={skill}>{skill}</span>)}</div>
-          <div className="seller-profile-preview-experience"><BriefcaseBusiness size={14} /> {profile.experience || "Experience level"}</div>
-          {profile.languages && <div className="seller-profile-preview-experience"><Globe2 size={14} /> {profile.languages}</div>}
+          {profile.displayName && <h2>{profile.displayName}</h2>}
+          {profile.professionalTitle && <p>{profile.professionalTitle}</p>}
+          {previewLocation && <span className="seller-profile-preview-location"><MapPin size={13} /> {previewLocation}</span>}
+          {hasPreviewDetails ? (
+            <>
+              <div className="seller-profile-preview-divider" />
+              {profile.about && (<><h3>About</h3><p className="seller-profile-preview-about">{profile.about}</p></>)}
+              {previewSkills.length > 0 && (<><h3>Skills</h3><div className="seller-profile-skill-list">{previewSkills.map((skill) => <span key={skill}>{skill}</span>)}</div></>)}
+              {profile.experience && <div className="seller-profile-preview-experience"><BriefcaseBusiness size={14} /> {profile.experience}</div>}
+              {previewLanguages.length > 0 && (<><h3><Globe2 size={12} aria-hidden="true" /> Languages</h3><div className="seller-profile-skill-list">{previewLanguages.map((language) => <span key={language}>{language}</span>)}</div></>)}
+              {previewPortfolioLinks.length > 0 && (<><h3>Portfolio links</h3><ul className="seller-profile-preview-links">{previewPortfolioLinks.map((url) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ul></>)}
+              {portfolioFiles.length > 0 && (<><h3>Portfolio samples</h3><ul className="seller-profile-preview-links">{portfolioFiles.map((name) => <li key={name}>{name}</li>)}</ul></>)}
+            </>
+          ) : (
+            <p className="seller-profile-preview-empty">Your profile details will appear here as you complete the form.</p>
+          )}
         </aside>
       </div>
     </main>
@@ -725,10 +779,14 @@ export function SellerDashboard() {
           skills: Array.isArray(details.skills) ? details.skills : [],
           experience: details.experience || "",
           portfolioUrl: details.portfolioUrl || "",
-          whatsapp: details.whatsapp || "",
           portfolioLinks: Array.isArray(details.portfolioLinks) ? details.portfolioLinks : [],
-          location: details.location || "",
-          languages: details.languages || "",
+          country: profile.country || "",
+          city: profile.city || "",
+          languages: Array.isArray(details.languages)
+            ? details.languages
+            : typeof details.languages === "string"
+              ? details.languages.split(/[,\n]/).map((language) => language.trim()).filter(Boolean)
+              : [],
           avatar: "",
         });
       })
@@ -856,7 +914,7 @@ export function SellerDashboard() {
       </section>
       <section className="dashboard-seller-profile-card">
         <div className="dashboard-seller-avatar">{dashboardAvatar ? <img src={dashboardAvatar} alt="" /> : <UserRound size={24} />}</div>
-        <div><span className="market-eyebrow">SELLER PROFILE PREVIEW</span><h2>{sellerProfile.displayName}</h2><p>{sellerProfile.professionalTitle}</p>
+        <div><span className="market-eyebrow">MY PROFILE PREVIEW</span><h2>{sellerProfile.displayName}</h2><p>{sellerProfile.professionalTitle}</p>
           <div className="seller-profile-skill-list">{(sellerProfile.skills || []).map((skill) => <span key={skill}>{skill}</span>)}</div>
         </div>
         <button className="market-button market-button-outline" type="button" onClick={() => selectSection("profile")}>Edit profile <Pencil size={14} /></button>
@@ -929,14 +987,20 @@ export function SellerDashboard() {
   const profileSection = (
     <section className="dashboard-panel">
       <div className="dashboard-section-heading">
-        <div><span className="market-eyebrow">SELLER PROFILE</span><h2>Edit profile</h2><p>Your text details are saved to Supabase. Seller listings and uploaded files are not connected yet.</p></div>
+        <div><span className="market-eyebrow">MY PROFILE</span><h2>Edit profile</h2><p>Your text details are saved to Supabase. Seller listings and uploaded files are not connected yet.</p></div>
         <button className="market-button market-button-primary" type="button" onClick={() => selectSection("profile")}><Pencil size={14} /> Edit profile</button>
       </div>
       <div className="dashboard-profile-summary">
         <strong>{sellerProfile.displayName}</strong>
-        <span>{sellerProfile.professionalTitle}</span>
+        {sellerProfile.professionalTitle && <span>{sellerProfile.professionalTitle}</span>}
         <p>{sellerProfile.about || "No profile description has been added."}</p>
-        <div><span>Email: {sellerProfile.email || "Not provided"}</span><span>Contact: {sellerProfile.whatsapp || "Not provided"}</span></div>
+        <div>
+          {sellerProfile.email && <span>Email: {sellerProfile.email}</span>}
+          {sellerProfile.city && <span>City: {sellerProfile.city}</span>}
+          {sellerProfile.country && <span>Country: {sellerProfile.country}</span>}
+          {sellerProfile.languages?.length > 0 && <span>Languages: {sellerProfile.languages.join(", ")}</span>}
+          {sellerProfile.experience && <span>Experience: {sellerProfile.experience}</span>}
+        </div>
         <div className="seller-profile-skill-list">{(sellerProfile.skills || []).map((skill) => <span key={skill}>{skill}</span>)}</div>
         {sellerProfile.portfolioLinks?.length > 0 && <ul>{sellerProfile.portfolioLinks.map((url) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ul>}
       </div>

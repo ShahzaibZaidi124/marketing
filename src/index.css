@@ -4008,4 +4008,18 @@ main .signup-form .seller-submit-button:hover { background: #1D4ED8 !important; 
   main .signup-card { padding: 20px; border-radius: 14px; }
 }
 
+/* -- Profile setup: multi-language input & public preview ----------------- */
+.seller-language-entry { display: flex; align-items: stretch; gap: 8px; }
+.seller-language-entry .seller-input-with-icon { flex: 1 1 auto; min-width: 0; }
+main .seller-language-add { min-height: 40px; padding: 0 16px; white-space: nowrap; font-size: 14px !important; }
+.seller-language-list { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; }
+.seller-language-list > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 10px; border: 1px solid #BFDBFE; border-radius: 5px; background: #EFF6FF; color: #1D4ED8; font-size: 13px; }
+.seller-language-list button { display: inline-flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: #1D4ED8; cursor: pointer; }
+.seller-language-list button:hover { color: #1E3A8A; }
+main .seller-profile-preview > h3 { display: flex; align-items: center; gap: 5px; }
+.seller-profile-preview-links { margin: 0; padding-left: 16px; display: grid; gap: 5px; }
+.seller-profile-preview-links li { color: #475569; font-size: 13px; overflow-wrap: anywhere; }
+.seller-profile-preview-links a { color: #1D4ED8; }
+.seller-profile-preview-empty { margin: 12px 0 0; text-align: center; color: #64748B; }
+
 

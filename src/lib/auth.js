@@ -378,17 +378,21 @@ export async function updateUserPassword(password) {
 // Upserts the profile's mutable text fields. The role column is deliberately NEVER
 // written here: it is protected by the role-protection trigger, and seller access is a
 // separate capability (public.has_seller_access()), never a client-chosen role. On the
-// insert path the role falls back to the column default 'customer'.
-export async function saveUserProfile({ userId, email, fullName, username, sellerDetails }) {
+// insert path the role falls back to the column default 'customer'. Country and city
+// reuse the existing public.profiles columns and are only written when provided.
+export async function saveUserProfile({ userId, email, fullName, username, country, city, sellerDetails }) {
   const normalizedUsername = normalizeUsername(username);
-  const { error } = await getSupabaseClient().from("profiles").upsert({
+  const profileFields = {
     id: userId,
     email,
     full_name: fullName,
     username: normalizedUsername || null,
     seller_details: sellerDetails,
     updated_at: new Date().toISOString(),
-  }, { onConflict: "id" });
+  };
+  if (country !== undefined) profileFields.country = country;
+  if (city !== undefined) profileFields.city = city;
+  const { error } = await getSupabaseClient().from("profiles").upsert(profileFields, { onConflict: "id" });
 
   if (error) throw error;
 }
@@ -599,7 +603,7 @@ export async function saveClientProfile({ userId, email, sellerDetails, profile 
 export async function getUserProfile(userId) {
   const { data, error } = await getSupabaseClient()
     .from("profiles")
-    .select("id, email, full_name, username, role, seller_details")
+    .select("id, email, full_name, username, role, country, city, seller_details")
     .eq("id", userId)
     .maybeSingle();
 

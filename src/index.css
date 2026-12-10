@@ -4022,4 +4022,79 @@ main .seller-profile-preview > h3 { display: flex; align-items: center; gap: 5px
 .seller-profile-preview-links a { color: #1D4ED8; }
 .seller-profile-preview-empty { margin: 12px 0 0; text-align: center; color: #64748B; }
 
+/* -- Public profile (route /profile/:username) ---------------------------- */
+/* The profile another visitor sees. Same clean, flat surface as the rest of
+   NexTech: white cards, #E5E7EB borders, a single blue accent (#2563EB), no
+   shadows, gradients or glow. Content collapses to one column on mobile. */
+
+.public-profile-page { width: min(880px, calc(100% - 64px)); margin: 0 auto; padding: 44px 0 84px; }
+.public-profile-status { margin: 0; color: #64748B; font-size: 15px; }
+
+.public-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 26px;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  background: #FFFFFF;
+}
+
+.public-profile-avatar {
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
+  border: 1px solid #BFDBFE;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #1D4ED8;
+  background: #EFF6FF;
+  font: 600 32px "Poppins", sans-serif;
+  text-transform: uppercase;
+}
+.public-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.public-profile-heading { min-width: 0; }
+.public-profile-heading h1 { margin: 8px 0 6px; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.public-profile-handle { margin: 0; color: #64748B !important; font-size: 14px !important; }
+.public-profile-title { margin: 6px 0 0; color: #2563EB !important; font-size: 15px !important; }
+.public-profile-location { margin: 10px 0 0; display: flex; align-items: center; gap: 6px; font-size: 14px !important; }
+.public-profile-location svg { flex: 0 0 auto; color: #94A3B8; }
+
+.public-profile-body { margin-top: 20px; display: grid; gap: 18px; }
+.public-profile-panel { padding: 22px; border: 1px solid #E5E7EB; border-radius: 16px; background: #FFFFFF; }
+.public-profile-panel h2 { margin: 0 0 14px; display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.public-profile-panel h2 svg { flex: 0 0 auto; color: #2563EB; }
+.public-profile-about { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.public-profile-experience { margin: 0; display: flex; align-items: center; gap: 8px; }
+.public-profile-experience svg { flex: 0 0 auto; color: #2563EB; }
+
+.public-profile-skills { display: flex; flex-wrap: wrap; gap: 8px; }
+.public-profile-skills > span { padding: 6px 11px; border: 1px solid #BFDBFE; border-radius: 999px; color: #1D4ED8; background: #EFF6FF; font-size: 13px; }
+
+.public-profile-links { margin: 0; padding: 0; display: grid; gap: 9px; list-style: none; }
+.public-profile-links a { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.public-profile-links a svg { flex: 0 0 auto; }
+
+.public-profile-empty { min-height: 420px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.public-profile-empty h1 { margin: 12px 0 8px; font-size: clamp(26px, 3.6vw, 34px); }
+.public-profile-empty p { margin: 0 0 20px; }
+.public-profile-empty .market-button { margin-top: 4px; }
+
+/* Seller card on a service page: public-profile link beside the message action. */
+.seller-profile-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.seller-profile-actions .seller-contact-button { margin-left: 0; }
+main .seller-public-profile-button { min-height: 38px; font-size: 14px !important; }
+.seller-profile-name-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .public-profile-page { width: calc(100% - 36px); padding: 30px 0 56px; }
+  .public-profile-card { flex-direction: column; align-items: flex-start; gap: 14px; padding: 20px; }
+  .public-profile-avatar { width: 68px; height: 68px; flex-basis: 68px; font-size: 26px; }
+  .public-profile-panel { padding: 18px; }
+  .public-profile-empty { min-height: 340px; }
+}
+
 

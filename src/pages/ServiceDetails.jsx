@@ -213,12 +213,21 @@ export default function ServiceDetails() {
             <img className="seller-profile-image" src={service.sellerImage} alt="" />
             <div className="seller-profile-copy">
               <span className="seller-profile-label">{isSellerService ? "Seller profile preview" : "Sample seller profile"}</span>
-              <h3>{service.seller}</h3>
+              {isSellerService && service.ownerUsername
+                ? <h3><Link className="seller-profile-name-link" to={`/profile/${service.ownerUsername}`}>{service.seller}</Link></h3>
+                : <h3>{service.seller}</h3>}
               <p>{details.sellerBio}</p>
             </div>
-            <Link className="market-button market-button-outline seller-contact-button" to="/messages">
-              Message NexTech <ArrowUpRight size={14} />
-            </Link>
+            <div className="seller-profile-actions">
+              <Link className="market-button market-button-outline seller-contact-button" to="/messages">
+                Message NexTech <ArrowUpRight size={14} />
+              </Link>
+              {isSellerService && service.ownerUsername && (
+                <Link className="market-button market-button-primary seller-public-profile-button" to={`/profile/${service.ownerUsername}`}>
+                  View public profile <ArrowUpRight size={14} />
+                </Link>
+              )}
+            </div>
           </div>
           <div className="seller-profile-skills">
             <h4>Skills</h4>

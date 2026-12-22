@@ -224,24 +224,22 @@ export function SellerRegistration() {
       return;
     }
 
-    const sellerDraft = {
-      username: username.toLowerCase(),
-      email,
-    };
+    const normalizedUsername = username.toLowerCase();
 
     setSubmitting(true);
     setAuthError("");
     let accountExists = Boolean(user);
     try {
       if (user) {
-        if (await isClientProfileUsernameTaken({ userId: user.id, username: sellerDraft.username })) {
+        if (await isClientProfileUsernameTaken({ userId: user.id, username: normalizedUsername })) {
           setErrors((current) => ({ ...current, username: duplicateUsernameMessage }));
           return;
         }
-        // Registration no longer collects seller profile details, so an existing
-        // signed-in account keeps its stored full name and seller details (never
-        // wiped) and only its username is refreshed before the seller capability is
-        // enabled for this authenticated, verified account.
+        // Registration collects only the username and email, so an existing signed-in
+        // account keeps its stored full name and seller details (never wiped) and only
+        // its username is refreshed. The account is already authenticated and verified, so
+        // the seller capability is enabled immediately; there is no mandatory profile step
+        // to pass first - profile details are completed later from Dashboard -> Edit Profile.
         const existingProfile = await getUserProfile(user.id);
         const fullName = existingProfile?.full_name || user.user_metadata?.full_name || "";
         const sellerDetails = existingProfile?.seller_details || user.user_metadata?.seller_details || {};
@@ -249,22 +247,21 @@ export function SellerRegistration() {
           userId: user.id,
           email: user.email || email,
           fullName,
-          username: sellerDraft.username,
+          username: normalizedUsername,
           sellerDetails,
         });
         await updateUserMetadata({
           full_name: fullName,
-          username: sellerDraft.username,
+          username: normalizedUsername,
           seller_details: sellerDetails,
         });
         await grantSellerAccess();
-        sellerDraft.fullName = fullName;
       } else {
         // Final secure guard before the account is created: the signup trigger would
         // otherwise silently suffix a taken username, so re-check against the server and
         // stop with the same inline message. The unique index and trigger stay the last line
         // of defence for the actual write.
-        if (!(await checkUsernameAvailability(sellerDraft.username))) {
+        if (!(await checkUsernameAvailability(normalizedUsername))) {
           setErrors((current) => ({ ...current, username: duplicateUsernameMessage }));
           values.namedItem("username")?.focus();
           return;
@@ -272,7 +269,7 @@ export function SellerRegistration() {
         const signup = await signUpWithEmail({
           email,
           password,
-          username: sellerDraft.username,
+          username: normalizedUsername,
         });
         accountExists = Boolean(signup.user);
         if (!signup.user?.id) throw new Error("Supabase created no user account. Please try again.");
@@ -280,31 +277,26 @@ export function SellerRegistration() {
           // Confirm email is ON: there is no authenticated session yet, so the
           // trigger-created profile is not readable (RLS requires auth.uid() = id).
           // Leave the profile entirely to the database trigger and hand the account to
-          // the verification screen, which emails a 6-digit code; verifyOtp then
-          // establishes the session and continues to /seller/profile. The normalized
-          // email and the destination ride in the query so the screen survives a
-          // refresh, a new tab or a copied URL.
+          // the verification screen, which emails a 6-digit code. verifyOtp then
+          // establishes the session, enables the seller capability and continues to the
+          // seller dashboard - profile setup is optional and lives behind
+          // Dashboard -> Edit Profile. The normalized email and the destination ride in
+          // the query so the screen survives a refresh, a new tab or a copied URL.
           navigate(
-            `/verify-email?email=${encodeURIComponent(email)}&next=%2Fseller%2Fprofile`,
-            { replace: true, state: { email, next: "/seller/profile" } },
+            `/verify-email?email=${encodeURIComponent(email)}&next=%2Fseller%2Fdashboard`,
+            { replace: true, state: { email, next: "/seller/dashboard" } },
           );
           return;
         }
-        // Confirm email is OFF: the user is already confirmed and the trigger has
-        // created the profile with the authoritative username (suffixed when the chosen
-        // name was taken). The profile needs no client write - only read the username
-        // the account actually owns so the next screen shows it, never the submitted one.
-        try {
-          const persistedProfile = await getUserProfile(signup.user.id);
-          if (persistedProfile?.username) sellerDraft.username = persistedProfile.username;
-        } catch {
-          // Display-only: the trigger already stored the authoritative username.
-        }
-        // Seller access is NOT granted here. Both confirmation flows enable it in the same
-        // place - SellerProfileSetup.completeProfile, after the seller profile details are
-        // saved - so signup never depends on having an authenticated session at this point.
+        // Confirm email is OFF: the user is already confirmed and the trigger has created
+        // the profile (with the authoritative, possibly suffixed username). The account is
+        // authenticated and verified, so the seller capability is enabled right away; there
+        // is no mandatory profile step to gate it.
+        await grantSellerAccess();
       }
-      navigate("/seller/profile", { state: { sellerDraft } });
+      // Onboarding ends here: the user lands on the seller dashboard and completes the
+      // profile whenever they choose, rather than being forced through profile setup.
+      navigate("/seller/dashboard", { replace: true });
     } catch (registrationError) {
       const duplicateMessage = getDuplicateUsernameErrorMessage(registrationError);
       if (duplicateMessage) {
@@ -386,6 +378,11 @@ export function SellerProfileSetup() {
   const navigate = useNavigate();
   const { user, loading: authLoading, profilePictureUrl } = useAuth();
   const sellerDraft = location.state?.sellerDraft;
+  // The dashboard's Edit Profile passes the already-loaded profile in navigation state;
+  // opening /seller/profile directly (a refresh, a bookmark) loads it from Supabase
+  // instead, so the editor is reachable by every user with no mandatory setup step.
+  const dashboardReturn = Boolean(sellerDraft?.dashboardReturn);
+  const [username, setUsername] = useState(() => sellerDraft?.username || "");
   const [profile, setProfile] = useState(() => ({
     displayName: sellerDraft?.displayName || sellerDraft?.fullName || "",
     professionalTitle: sellerDraft?.professionalTitle || "",
@@ -412,6 +409,7 @@ export function SellerProfileSetup() {
   const [errors, setErrors] = useState({});
   const [profileSaveError, setProfileSaveError] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(() => !sellerDraft);
   const completedFields = ["displayName", "professionalTitle", "about", "skills", "experience"];
   const completion = Math.round((completedFields.filter((field) => profile[field].trim()).length / completedFields.length) * 100);
   const displayAvatar = profile.avatar.startsWith("blob:") ? profile.avatar : profilePictureUrl;
@@ -423,11 +421,54 @@ export function SellerProfileSetup() {
     previewLocation || profile.about || previewSkills.length || profile.experience || previewLanguages.length || previewPortfolioLinks.length || portfolioFiles.length,
   );
 
-  if (authLoading) {
-    return <main className="market-section seller-page seller-login-page"><p role="status">Checking your Supabase session…</p></main>;
+  useEffect(() => {
+    if (sellerDraft || !user?.id) {
+      setProfileLoading(false);
+      return undefined;
+    }
+    let active = true;
+    getUserProfile(user.id)
+      .then((record) => {
+        if (!active || !record) return;
+        const details = record.seller_details || {};
+        setProfile({
+          displayName: record.full_name || "",
+          professionalTitle: details.professionalTitle || "",
+          about: details.about || "",
+          skills: Array.isArray(details.skills) ? details.skills.join(", ") : "",
+          experience: details.experience || "",
+          email: record.email || user.email || "",
+          country: record.country || "",
+          city: record.city || "",
+          portfolioLinks: Array.isArray(details.portfolioLinks) ? details.portfolioLinks.join("\n") : "",
+          languages: Array.isArray(details.languages)
+            ? details.languages
+            : typeof details.languages === "string"
+              ? details.languages.split(/[,\n]/).map((language) => language.trim()).filter(Boolean)
+              : [],
+          avatar: "",
+        });
+        setUsername(record.username || "");
+      })
+      .catch((loadError) => {
+        if (active) {
+          setProfileSaveError(loadError instanceof Error
+            ? loadError.message
+            : "Your Supabase profile could not be loaded.");
+        }
+      })
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sellerDraft, user]);
+
+  if (authLoading || profileLoading) {
+    return <main className="market-section seller-page seller-login-page"><p role="status">Loading your Supabase profile…</p></main>;
   }
   if (!user) return <Navigate to="/seller/login" replace />;
-  if (!sellerDraft) return <Navigate to="/seller/register" replace />;
 
   const updateProfile = (event) => {
     const { name, value } = event.target;
@@ -494,11 +535,8 @@ export function SellerProfileSetup() {
   const completeProfile = async (event) => {
     event.preventDefault();
     const nextErrors = {};
-    if (!profile.displayName.trim()) nextErrors.displayName = "Enter a display name.";
-    if (!profile.professionalTitle.trim()) nextErrors.professionalTitle = "Add your professional title.";
-    if (profile.about.trim().length < 20) nextErrors.about = "Write at least 20 characters about yourself.";
-    if (!profile.skills.trim()) nextErrors.skills = "Add at least one skill or technology.";
-    if (!profile.experience) nextErrors.experience = "Select your experience level.";
+    // The profile is optional: nothing here is required, so a partial profile saves
+    // exactly as entered. Only the format of the fields that were filled in is checked.
     if (profile.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) nextErrors.email = "Enter a valid email address.";
     const portfolioLinks = profile.portfolioLinks.split(/\n|,/).map((url) => url.trim()).filter(Boolean);
     if (portfolioLinks.some((url) => !isHttpUrl(url))) nextErrors.portfolioLinks = "Enter valid portfolio URLs starting with http:// or https://.";
@@ -516,13 +554,22 @@ export function SellerProfileSetup() {
     }
 
     const skills = profile.skills.split(",").map((skill) => skill.trim()).filter(Boolean);
+    const displayName = profile.displayName.trim();
     const savedProfile = {
-      ...sellerDraft,
-      ...profile,
+      fullName: displayName,
+      displayName,
+      username,
       email: profile.email.trim(),
+      professionalTitle: profile.professionalTitle.trim(),
+      about: profile.about.trim(),
       skills,
+      experience: profile.experience,
+      country: profile.country.trim(),
+      city: profile.city.trim(),
       portfolioLinks,
       portfolioFiles,
+      languages: profile.languages,
+      avatar: profile.avatar,
     };
     const sellerDetails = {
       professionalTitle: profile.professionalTitle.trim(),
@@ -537,34 +584,32 @@ export function SellerProfileSetup() {
     setProfileSaving(true);
     setProfileSaveError("");
     try {
-      if (await isClientProfileUsernameTaken({ userId: user.id, username: sellerDraft.username })) {
+      if (await isClientProfileUsernameTaken({ userId: user.id, username })) {
         setProfileSaveError(duplicateUsernameMessage);
         return;
       }
       await saveUserProfile({
         userId: user.id,
         email: user.email || "",
-        fullName: profile.displayName.trim(),
-        username: sellerDraft.username,
+        fullName: displayName,
+        username,
         country: profile.country.trim(),
         city: profile.city.trim(),
         sellerDetails,
       });
       await updateUserMetadata({
-        full_name: profile.displayName.trim(),
-        username: sellerDraft.username,
+        full_name: displayName,
+        username,
         country: profile.country.trim(),
         city: profile.city.trim(),
         seller_details: sellerDetails,
       });
-      // Enable the seller capability for this authenticated, verified account. This is the
-      // step that, after email confirmation, turns the account into a seller without ever
-      // writing the protected role column.
-      await grantSellerAccess();
+      // The seller capability is already enabled (at registration/verification), so saving
+      // the profile never grants access and never writes the protected role column.
       navigate("/seller/dashboard", {
         state: {
           sellerProfile: savedProfile,
-          section: sellerDraft.dashboardReturn ? "profile" : "overview",
+          section: dashboardReturn ? "profile" : "overview",
         },
       });
     } catch (saveError) {
@@ -579,23 +624,22 @@ export function SellerProfileSetup() {
 
   return (
     <main className="market-section seller-page seller-profile-setup-page">
-      <Link className="seller-back-link" to="/seller/register" state={{ sellerDraft }}><ArrowLeft size={14} /> Back to registration</Link>
+      <Link className="seller-back-link" to="/seller/dashboard"><ArrowLeft size={14} /> Back to dashboard</Link>
       <SellerPageHeading
-        eyebrow="STEP 02 · BUILD YOUR PROFILE"
-        title="Set up your profile"
-        description="A clear profile helps customers understand your experience and the work you do."
+        eyebrow="YOUR PROFILE · OPTIONAL"
+        title="Edit your profile"
+        description="A clear profile helps customers understand your experience. Everything here is optional - add what you can and update it any time."
       />
 
       <div className="seller-profile-setup-layout">
         <form className="seller-form-card seller-profile-form" onSubmit={completeProfile} noValidate>
           <div className="seller-form-card-heading">
-            <span className="seller-form-step-number">02</span>
             <div><h2>Professional profile</h2></div>
           </div>
           <div className="seller-profile-completion">
             <div className="seller-profile-completion-top"><span>Profile completion</span><strong>{completion}%</strong></div>
             <div className="seller-profile-progress" role="progressbar" aria-label="Profile completion" aria-valuenow={completion} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${completion}%` }} /></div>
-            <small>Complete your display name, title, introduction, skills and experience.</small>
+            <small>Optional. The more you add, the clearer your profile is to customers.</small>
           </div>
 
           <div className="seller-profile-photo-row">
@@ -684,7 +728,7 @@ export function SellerProfileSetup() {
             </div>
           </div>
           <div className="seller-profile-form-actions">
-            <Link className="market-button market-button-outline" to="/seller/register" state={{ sellerDraft }}>Back</Link>
+            <Link className="market-button market-button-outline" to="/seller/dashboard">Back to dashboard</Link>
             <button className="market-button market-button-primary" type="submit" disabled={profileSaving} aria-busy={profileSaving}>
               {profileSaving ? "Saving profile…" : "Save Profile"} <ArrowRight size={15} />
             </button>
@@ -769,9 +813,12 @@ export function SellerDashboard() {
           return;
         }
         const details = profile.seller_details || {};
+        // A brand-new seller may not have filled in any optional profile details yet, so
+        // fall back to the account username/email for a stable, non-empty greeting.
+        const displayName = profile.full_name || profile.username || userEmail || "NexTech member";
         setSellerProfile({
-          fullName: profile.full_name,
-          displayName: profile.full_name,
+          fullName: profile.full_name || "",
+          displayName,
           username: profile.username || "",
           email: profile.email || userEmail || "",
           about: details.about || "",
@@ -914,8 +961,14 @@ export function SellerDashboard() {
       </section>
       <section className="dashboard-seller-profile-card">
         <div className="dashboard-seller-avatar">{dashboardAvatar ? <img src={dashboardAvatar} alt="" /> : <UserRound size={24} />}</div>
-        <div><span className="market-eyebrow">MY PROFILE PREVIEW</span><h2>{sellerProfile.displayName}</h2><p>{sellerProfile.professionalTitle}</p>
-          <div className="seller-profile-skill-list">{(sellerProfile.skills || []).map((skill) => <span key={skill}>{skill}</span>)}</div>
+        <div>
+          <span className="market-eyebrow">MY PROFILE PREVIEW</span>
+          <h2>{sellerProfile.displayName}</h2>
+          {sellerProfile.professionalTitle && <p>{sellerProfile.professionalTitle}</p>}
+          {(sellerProfile.skills || []).length > 0 && <div className="seller-profile-skill-list">{sellerProfile.skills.map((skill) => <span key={skill}>{skill}</span>)}</div>}
+          {!sellerProfile.professionalTitle && (sellerProfile.skills || []).length === 0 && (
+            <p>Your profile is empty. Add a title and skills whenever you like - it is optional.</p>
+          )}
         </div>
         <button className="market-button market-button-outline" type="button" onClick={() => selectSection("profile")}>Edit profile <Pencil size={14} /></button>
       </section>

@@ -158,9 +158,9 @@ test("requires new passwords of at least 8 characters with a letter and a number
 });
 
 test("reads the PKCE code and honors only NexTech's own callback destinations", () => {
-  const signup = readAuthCallbackParams("https://nextech.example/auth/callback?code=abc123&next=/seller/profile");
+  const signup = readAuthCallbackParams("https://nextech.example/auth/callback?code=abc123&next=/seller/dashboard");
   assert.equal(signup.code, "abc123");
-  assert.equal(signup.returnTo, "/seller/profile");
+  assert.equal(signup.returnTo, "/seller/dashboard");
 
   const recovery = readAuthCallbackParams("https://nextech.example/auth/callback?code=xyz&next=/reset-password");
   assert.equal(recovery.returnTo, "/reset-password");
@@ -169,6 +169,8 @@ test("reads the PKCE code and honors only NexTech's own callback destinations", 
 test("falls back to the marketplace for an unknown or missing next destination", () => {
   assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc&next=https://evil.example").returnTo, "/");
   assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc").returnTo, "/");
+  // /seller/profile is no longer an issued destination, so profile setup is never forced.
+  assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc&next=/seller/profile").returnTo, "/");
 });
 
 test("reads an expired confirmation link error from the query or the hash", () => {
@@ -212,7 +214,7 @@ test("treats only confirmed users as verified so unverified signups stay locked 
   assert.equal(isEmailVerified({ confirmed_at: "2026-01-01T00:00:00Z" }), true);
 });
 
-test("the new-signup path never writes the profile and never reads it before confirmation", () => {
+test("the new-signup path never writes the profile and hands off before confirmation", () => {
   const submitStart = sellerPagesSource.indexOf("const submitRegistration = async");
   const setupStart = sellerPagesSource.indexOf("export function SellerProfileSetup");
   assert.notEqual(submitStart, -1);
@@ -220,23 +222,17 @@ test("the new-signup path never writes the profile and never reads it before con
   const submitSource = sellerPagesSource.slice(submitStart, setupStart);
 
   const signupStart = submitSource.indexOf("const signup = await signUpWithEmail");
-  const navigateIndex = submitSource.indexOf('navigate("/seller/profile"');
   assert.notEqual(signupStart, -1);
-  assert.notEqual(navigateIndex, -1);
-  const signupBranch = submitSource.slice(signupStart, navigateIndex);
+  const signupBranch = submitSource.slice(signupStart);
 
   // The database trigger owns the profile, so the signup path must never write it -
   // that write is what could clobber the trigger-assigned username.
   assert.doesNotMatch(signupBranch, /saveUserProfile/);
-  // The confirm-email-ON hand-off must happen before any profile read: RLS requires
-  // auth.uid() = id and there is no authenticated session yet.
-  const noSessionIndex = signupBranch.indexOf("if (!signup.session)");
-  const readIndex = signupBranch.indexOf("getUserProfile(signup.user.id)");
-  assert.notEqual(noSessionIndex, -1);
-  assert.notEqual(readIndex, -1);
-  assert.ok(noSessionIndex < readIndex, "the profile must not be read before email confirmation");
-  // The database value wins over the submitted signup metadata.
-  assert.match(signupBranch, /sellerDraft\.username = persistedProfile\.username/);
+  // Confirm email is ON: the hand-off to the verification screen must happen before any
+  // profile read, because there is no authenticated session yet (RLS needs auth.uid() = id).
+  assert.match(signupBranch, /if \(!signup\.session\)/);
+  assert.match(signupBranch, /next=%2Fseller%2Fdashboard/);
+  assert.doesNotMatch(signupBranch, /getUserProfile\(signup\.user\.id\)/);
 });
 
 test("existing-user seller profile editing still writes the profile", () => {
@@ -256,13 +252,12 @@ test("existing-user seller profile editing still writes the profile", () => {
   assert.match(userBranch, /updateUserMetadata/);
 });
 
-test("the confirmation callback reads the persisted username once the session is established", () => {
+test("the confirmation callback enables seller access once the session is established", () => {
   const sessionIndex = authCallbackSource.indexOf("getSession()");
-  const readIndex = authCallbackSource.indexOf("getUserProfile(session.user.id)");
+  const grantIndex = authCallbackSource.indexOf("grantSellerAccess()");
   assert.notEqual(sessionIndex, -1);
-  assert.notEqual(readIndex, -1);
-  assert.ok(sessionIndex < readIndex, "the session must be established before the username is read");
-  assert.match(authCallbackSource, /username = persistedProfile\.username/);
+  assert.notEqual(grantIndex, -1);
+  assert.ok(sessionIndex < grantIndex, "the session must be established before seller access is enabled");
 });
 
 test("the client never sends or writes the protected profile role", () => {
@@ -281,18 +276,20 @@ test("the seller flows enable access through the capability, never the role colu
   assert.match(sellerPagesSource, /grantSellerAccess\(\)/);
 });
 
-test("seller access is granted only after the seller profile is completed", () => {
-  // Both confirmation flows must reach SellerProfileSetup.completeProfile before the
-  // grant, so the new-signup branch itself must never call grantSellerAccess().
+test("seller access is enabled at registration and verification, not by the optional profile editor", () => {
+  // The capability is enabled once the account is authenticated and verified: the seller
+  // registration (existing-account and confirm-off paths) enables it directly...
   const submitSource = sellerPagesSource.slice(
     sellerPagesSource.indexOf("const submitRegistration = async"),
     sellerPagesSource.indexOf("export function SellerProfileSetup"),
   );
-  const signupStart = submitSource.indexOf("const signup = await signUpWithEmail");
-  const navigateIndex = submitSource.indexOf('navigate("/seller/profile"');
-  assert.notEqual(signupStart, -1);
-  assert.notEqual(navigateIndex, -1);
-  assert.doesNotMatch(submitSource.slice(signupStart, navigateIndex), /grantSellerAccess\(\)/);
+  assert.match(submitSource, /await grantSellerAccess\(\)/);
+  // ...and the confirm-email-ON flow enables it on the verification screen and callback.
+  assert.match(verifyEmailSource, /await grantSellerAccess\(\)/);
+  assert.match(authCallbackSource, /await grantSellerAccess\(\)/);
+  // Profile setup is optional now, so the editor must never be the gate that grants access.
+  const setupSource = sellerPagesSource.slice(sellerPagesSource.indexOf("export function SellerProfileSetup"));
+  assert.doesNotMatch(setupSource, /grantSellerAccess/);
 });
 
 test("the seller workspace routes are gated by RequireSeller", () => {
@@ -328,8 +325,9 @@ test("maps invalid, expired and rate-limited verification codes to distinct mess
 });
 
 test("honors only NexTech's own verification destinations", () => {
-  assert.equal(readAllowedDestination("/seller/profile"), "/seller/profile");
+  assert.equal(readAllowedDestination("/seller/dashboard"), "/seller/dashboard");
   assert.equal(readAllowedDestination("/reset-password"), "/reset-password");
+  assert.equal(readAllowedDestination("/seller/profile"), "/");
   assert.equal(readAllowedDestination("https://evil.example"), "/");
   assert.equal(readAllowedDestination(""), "/");
   assert.equal(readAllowedDestination(undefined), "/");
@@ -349,12 +347,12 @@ test("the resend notice describes an emailed code, not a confirmation link", () 
   assert.match(verifyEmailSource, /setNotice\(otpSentMessage\)/);
 });
 
-test("the seller signup hands the verified account to seller onboarding", () => {
-  // The signing-up seller is sent to /verify-email with next=/seller/profile, so the
-  // verified session continues to seller profile setup rather than the marketplace.
-  assert.match(sellerPagesSource, /next=%2Fseller%2Fprofile/);
-  assert.match(verifyEmailSource, /destination === "\/seller\/profile"/);
-  assert.match(verifyEmailSource, /buildSellerOnboardingDraft/);
+test("the seller signup hands the verified account straight to the dashboard", () => {
+  // The signing-up seller is sent to /verify-email with next=/seller/dashboard, so the
+  // verified session lands on the dashboard instead of a mandatory profile setup step.
+  assert.match(sellerPagesSource, /next=%2Fseller%2Fdashboard/);
+  assert.doesNotMatch(sellerPagesSource, /next=%2Fseller%2Fprofile/);
+  assert.match(verifyEmailSource, /destination === "\/seller\/dashboard"/);
 });
 
 test("classifies a login identifier as an email or a username, never both", () => {

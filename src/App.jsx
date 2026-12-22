@@ -67,6 +67,7 @@ export default function App() {
         <Route path="/services" element={<ExploreServices />} />
         <Route path="/services/:id/order" element={<ServiceOrder />} />
         <Route path="/services/:id" element={<ServiceDetails />} />
+        <Route path="/services/:id" element={<ServiceDetails />} />
         <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
         <Route path="/customer/dashboard" element={<CustomerDashboard />} />
         <Route path="/customer/orders/:orderId" element={<CustomerDashboard />} />

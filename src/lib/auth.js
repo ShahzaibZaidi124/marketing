@@ -109,8 +109,10 @@ export function getOtpVerificationErrorMessage(error) {
 }
 
 // Destinations NexTech itself issues; anything else falls back to the marketplace,
-// so a `next` parameter can never be used as an open redirect.
-const allowedCallbackDestinations = ["/seller/profile", "/reset-password"];
+// so a `next` parameter can never be used as an open redirect. Seller onboarding now
+// finishes on the dashboard, so /seller/profile is no longer an issued destination and
+// profile setup is never mandatory.
+const allowedCallbackDestinations = ["/seller/dashboard", "/reset-password"];
 
 export function readAllowedDestination(value) {
   return allowedCallbackDestinations.includes(value) ? value : "/";
@@ -284,7 +286,7 @@ export async function signUpWithEmail({ email, password, fullName, username, sel
         username: normalizeUsername(username),
         seller_details: sellerDetails,
       },
-      emailRedirectTo: `${window.location.origin}/auth/callback?next=/seller/profile`,
+      emailRedirectTo: `${window.location.origin}/auth/callback?next=/seller/dashboard`,
     },
   });
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getConfirmationErrorMessage, getUserProfile, isConfirmationLinkFailure, readAuthCallbackParams } from "../lib/auth.js";
+import { getConfirmationErrorMessage, isConfirmationLinkFailure, readAuthCallbackParams } from "../lib/auth.js";
+import { grantSellerAccess } from "../lib/sellerAccess.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 
 export default function AuthCallback() {
@@ -32,35 +33,21 @@ export default function AuthCallback() {
       })();
     }
 
-    completion.current.then(async (session) => {
+    completion.current.then(async () => {
       if (!active) return;
-      const metadata = session.user.user_metadata || {};
-      const sellerDetails = metadata.seller_details || {};
-      // The profile trigger owns username uniqueness: if the chosen name was taken
-      // (or lost a concurrent signup race) it stores a suffixed one. Read the stored
-      // value so the frontend shows the username the account actually owns.
-      let username = metadata.username || "";
-      if (callbackParams.returnTo === "/seller/profile") {
+      // A confirmation link that lands on the seller dashboard means the account is now
+      // authenticated and verified, so the seller capability is enabled here and the user
+      // continues straight to the dashboard - profile setup is optional and lives behind
+      // Dashboard → Edit Profile. A missing capability never blocks sign-in: the dashboard
+      // guard stays fail-closed.
+      if (callbackParams.returnTo === "/seller/dashboard") {
         try {
-          const persistedProfile = await getUserProfile(session.user.id);
-          if (persistedProfile?.username) username = persistedProfile.username;
+          await grantSellerAccess();
         } catch {
-          // Best effort: fall back to the metadata username if the profile is not readable yet.
+          // Ignore: RequireSeller reports an unavailable capability on the dashboard.
         }
       }
-      const sellerDraft = {
-        fullName: metadata.full_name || "",
-        username,
-        email: session.user.email || "",
-        about: sellerDetails.about || "",
-        skills: Array.isArray(sellerDetails.skills) ? sellerDetails.skills : [],
-        experience: sellerDetails.experience || "",
-        portfolioUrl: sellerDetails.portfolioUrl || "",
-      };
-      navigate(callbackParams.returnTo, {
-        replace: true,
-        state: callbackParams.returnTo === "/seller/profile" ? { sellerDraft } : undefined,
-      });
+      navigate(callbackParams.returnTo, { replace: true });
     }).catch((authError) => {
       if (!active) return;
       // An expired or invalid confirmation link belongs on the verification screen,

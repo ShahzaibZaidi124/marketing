@@ -419,7 +419,7 @@ export default function ClientProfile() {
         <div className="client-profile-state" role={authError ? "alert" : "status"}>
           <span className="client-profile-state-icon"><ShieldCheck size={23} /></span>
           <h1>{authError ? "Profile unavailable" : "Sign in to view your profile"}</h1>
-          <p>{authError?.message || "A signed-in NexTech account is required to show client profile information."}</p>
+          <p>{authError?.message || "A signed-in NexTech account is required to show customer profile information."}</p>
         </div>
       </main>
     );
@@ -453,7 +453,7 @@ export default function ClientProfile() {
       <div className="client-profile-container">
         <div className="client-profile-intro">
           <span className="client-profile-eyebrow">YOUR NEXTECH ACCOUNT</span>
-          <h1>Client profile</h1>
+          <h1>Customer profile</h1>
           <p>Your profile and account details, all in one place.</p>
         </div>
         {profileLoadError && (
@@ -695,7 +695,7 @@ export default function ClientProfile() {
           <div className="client-profile-settings-row">
             <div className="client-profile-account-type">
               <span className="client-profile-settings-icon"><BadgeCheck size={18} /></span>
-              <span><small>Account type</small><strong>Client</strong></span>
+              <span><small>Account type</small><strong>Customer</strong></span>
             </div>
             <div className="client-profile-settings-actions">
               {!editMode && (

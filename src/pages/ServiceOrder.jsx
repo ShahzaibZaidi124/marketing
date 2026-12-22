@@ -89,7 +89,7 @@ export default function ServiceOrder() {
       return;
     }
     if (!user) {
-      setSubmitError("Sign in to your client account before placing an order.");
+      setSubmitError("Sign in to your customer account before placing an order.");
       return;
     }
     if (!catalogService) {
@@ -138,7 +138,7 @@ export default function ServiceOrder() {
         <ArrowLeft size={15} /> Back to service
       </Link>
       <header className="service-order-heading">
-        <span className="market-eyebrow">CLIENT ORDER</span>
+        <span className="market-eyebrow">CUSTOMER ORDER</span>
         <h1>Place an Order</h1>
         <p>Describe the project you want completed. An order is created only after the server confirms it.</p>
       </header>
@@ -194,7 +194,7 @@ export default function ServiceOrder() {
           <section className="service-order-card">
             <div className="service-order-card-heading">
               <span className="service-order-step">01</span>
-              <div><h2>Project details</h2><p>Required information for the client order.</p></div>
+              <div><h2>Project details</h2><p>Required information for the customer order.</p></div>
             </div>
             <div className="service-order-fields">
               <div className="service-order-field service-order-field-full">
@@ -248,7 +248,7 @@ export default function ServiceOrder() {
 
           {!authLoading && !user && (
             <div className="service-order-feedback service-order-feedback-error" role="status">
-              Sign in to your client account using the site header before placing an order.
+              Sign in to your customer account using the site header before placing an order.
             </div>
           )}
           {submitError && <div className="service-order-feedback service-order-feedback-error" role="alert">{submitError}</div>}

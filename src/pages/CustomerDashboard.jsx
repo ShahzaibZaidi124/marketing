@@ -291,7 +291,7 @@ function AccountSettings({ preferences, setPreferences }) {
         <p className="dashboard-inline-note">Preference changes are kept in page state only and do not update a server account.</p>
       </section>
       <section className="dashboard-panel">
-        <DashboardSectionHeading eyebrow="ACCOUNT SECURITY" title="Change password" description={user ? "Choose a new password for your client account." : "Sign in to update your account password."} />
+        <DashboardSectionHeading eyebrow="ACCOUNT SECURITY" title="Change password" description={user ? "Choose a new password for your customer account." : "Sign in to update your account password."} />
         <form className="dashboard-password-form" onSubmit={changePassword}>
           <label>New password<input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required disabled={!user || savingPassword} /></label>
           <label>Confirm new password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required disabled={!user || savingPassword} /></label>
@@ -826,7 +826,7 @@ export default function CustomerDashboard() {
         }
         setProfileNotice(profileForm.email.trim() !== (user.email || "")
           ? "Your profile was saved. Check your email to confirm the new address."
-          : "Your client profile was saved to your account.");
+          : "Your customer profile was saved to your account.");
       } else {
         setProfileNotice("Your profile preview was updated in this browser session.");
       }
@@ -949,7 +949,7 @@ export default function CustomerDashboard() {
         </div>
       </section>
       : !user
-        ? <section className="dashboard-panel"><EmptyState icon={ShoppingBag} title="Sign in to view order details">Order details are private to the client account that placed the order.</EmptyState></section>
+        ? <section className="dashboard-panel"><EmptyState icon={ShoppingBag} title="Sign in to view order details">Order details are private to the customer account that placed the order.</EmptyState></section>
         : orderDetailError
           ? <section className="dashboard-panel dashboard-orders-error" role="alert">
             <p>{orderDetailError}</p>
@@ -971,9 +971,9 @@ export default function CustomerDashboard() {
     <>
       <section className="dashboard-welcome-card" aria-labelledby="customer-welcome-title">
         <div className="dashboard-welcome-copy">
-          <span className="market-eyebrow">YOUR CLIENT WORKSPACE</span>
+          <span className="market-eyebrow">YOUR CUSTOMER WORKSPACE</span>
           <h2 id="customer-welcome-title">{dashboardDisplayName ? `Welcome back, ${dashboardDisplayName}` : "Welcome to your dashboard"}</h2>
-          <p>Explore services, keep track of your shortlist, and manage your client profile.</p>
+          <p>Explore services, keep track of your shortlist, and manage your customer profile.</p>
           {dashboardProfileLoading && <p className="dashboard-profile-loading" role="status">Loading your account profile…</p>}
           {dashboardProfileError && (
             <div className="dashboard-profile-load-error" role="alert">
@@ -1069,15 +1069,15 @@ export default function CustomerDashboard() {
 
   const renderProfile = () => (
     <section className="dashboard-panel">
-      <DashboardSectionHeading eyebrow="CLIENT PROFILE" title="Edit profile" description="Keep your client details and service preferences up to date." />
+      <DashboardSectionHeading eyebrow="CUSTOMER PROFILE" title="Edit profile" description="Keep your customer details and service preferences up to date." />
       <form className="dashboard-profile-form" onSubmit={saveProfile} noValidate>
         <div className="dashboard-profile-summary">
-          <strong>Client account</strong>
+          <strong>Customer account</strong>
           <span>Member since {user?.created_at
             ? new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(new Date(user.created_at))
             : "November 2026"}</span>
           {(profileForm.country || profileForm.city) && <div><MapPin size={13} /> {[profileForm.city, profileForm.country].filter(Boolean).join(", ")}</div>}
-          <div><CalendarDays size={13} /> Account type: Client</div>
+          <div><CalendarDays size={13} /> Account type: Customer</div>
         </div>
         <div className="dashboard-avatar-editor">
           {profilePictureUrl ? <img src={profilePictureUrl} alt="Customer profile" /> : <span><UserRound size={25} /></span>}

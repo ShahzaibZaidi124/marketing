@@ -61,6 +61,14 @@ const forgotPasswordSource = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "ForgotPassword.jsx"),
   "utf8",
 );
+const customerDashboardSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "CustomerDashboard.jsx"),
+  "utf8",
+);
+const routeGuardsSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "components", "RouteGuards.jsx"),
+  "utf8",
+);
 
 test("maps case-insensitive username unique violations to the profile validation message", () => {
   assert.equal(
@@ -158,9 +166,9 @@ test("requires new passwords of at least 8 characters with a letter and a number
 });
 
 test("reads the PKCE code and honors only NexTech's own callback destinations", () => {
-  const signup = readAuthCallbackParams("https://nextech.example/auth/callback?code=abc123&next=/seller/dashboard");
+  const signup = readAuthCallbackParams("https://nextech.example/auth/callback?code=abc123&next=/customer/dashboard");
   assert.equal(signup.code, "abc123");
-  assert.equal(signup.returnTo, "/seller/dashboard");
+  assert.equal(signup.returnTo, "/customer/dashboard");
 
   const recovery = readAuthCallbackParams("https://nextech.example/auth/callback?code=xyz&next=/reset-password");
   assert.equal(recovery.returnTo, "/reset-password");
@@ -169,7 +177,8 @@ test("reads the PKCE code and honors only NexTech's own callback destinations", 
 test("falls back to the marketplace for an unknown or missing next destination", () => {
   assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc&next=https://evil.example").returnTo, "/");
   assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc").returnTo, "/");
-  // /seller/profile is no longer an issued destination, so profile setup is never forced.
+  // Seller destinations are no longer issued, so a new customer is never sent to one.
+  assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc&next=/seller/dashboard").returnTo, "/");
   assert.equal(readAuthCallbackParams("https://nextech.example/auth/callback?code=abc&next=/seller/profile").returnTo, "/");
 });
 
@@ -231,7 +240,7 @@ test("the new-signup path never writes the profile and hands off before confirma
   // Confirm email is ON: the hand-off to the verification screen must happen before any
   // profile read, because there is no authenticated session yet (RLS needs auth.uid() = id).
   assert.match(signupBranch, /if \(!signup\.session\)/);
-  assert.match(signupBranch, /next=%2Fseller%2Fdashboard/);
+  assert.match(signupBranch, /next=%2Fcustomer%2Fdashboard/);
   assert.doesNotMatch(signupBranch, /getUserProfile\(signup\.user\.id\)/);
 });
 
@@ -242,8 +251,10 @@ test("existing-user seller profile editing still writes the profile", () => {
   assert.notEqual(setupStart, -1);
   const submitSource = sellerPagesSource.slice(submitStart, setupStart);
 
+  // The signed-in "Become a Seller" branch keeps the profile-write path; it ends where the
+  // new-account signup block begins.
   const userBranchStart = submitSource.indexOf("if (user) {");
-  const userBranchEnd = submitSource.indexOf("} else {");
+  const userBranchEnd = submitSource.indexOf("const signup = await signUpWithEmail");
   assert.notEqual(userBranchStart, -1);
   assert.notEqual(userBranchEnd, -1);
   assert.ok(userBranchStart < userBranchEnd);
@@ -252,12 +263,11 @@ test("existing-user seller profile editing still writes the profile", () => {
   assert.match(userBranch, /updateUserMetadata/);
 });
 
-test("the confirmation callback enables seller access once the session is established", () => {
-  const sessionIndex = authCallbackSource.indexOf("getSession()");
-  const grantIndex = authCallbackSource.indexOf("grantSellerAccess()");
-  assert.notEqual(sessionIndex, -1);
-  assert.notEqual(grantIndex, -1);
-  assert.ok(sessionIndex < grantIndex, "the session must be established before seller access is enabled");
+test("neither the verification screen nor the confirmation callback grants seller access", () => {
+  // Registration is customer-first: a new account is a customer, so neither path opts the
+  // account into selling. Only the signed-in seller opt-in grants the capability.
+  assert.doesNotMatch(verifyEmailSource, /grantSellerAccess/);
+  assert.doesNotMatch(authCallbackSource, /grantSellerAccess/);
 });
 
 test("the client never sends or writes the protected profile role", () => {
@@ -272,22 +282,31 @@ test("the seller flows enable access through the capability, never the role colu
   assert.doesNotMatch(sellerPagesSource, /role:\s*["']seller["']/);
   // The dashboard no longer gatekeeps on the (now always-customer) role column.
   assert.doesNotMatch(sellerPagesSource, /profile\.role !== ["']seller["']/);
-  // Registration and profile setup opt in through the server-side grant instead.
+  // Seller capability is taken later, through the server-side grant on the signed-in opt-in.
   assert.match(sellerPagesSource, /grantSellerAccess\(\)/);
 });
 
-test("seller access is enabled at registration and verification, not by the optional profile editor", () => {
-  // The capability is enabled once the account is authenticated and verified: the seller
-  // registration (existing-account and confirm-off paths) enables it directly...
+test("seller access is enabled only by the signed-in opt-in, never at signup or verification", () => {
+  // Registration is customer-first: a new account is a customer and the capability is not
+  // granted at signup, on the verification screen or on the confirmation callback.
+  assert.doesNotMatch(verifyEmailSource, /grantSellerAccess/);
+  assert.doesNotMatch(authCallbackSource, /grantSellerAccess/);
+  // Selling is an optional upgrade, so only the signed-in "Become a Seller" branch grants it.
   const submitSource = sellerPagesSource.slice(
     sellerPagesSource.indexOf("const submitRegistration = async"),
     sellerPagesSource.indexOf("export function SellerProfileSetup"),
   );
-  assert.match(submitSource, /await grantSellerAccess\(\)/);
-  // ...and the confirm-email-ON flow enables it on the verification screen and callback.
-  assert.match(verifyEmailSource, /await grantSellerAccess\(\)/);
-  assert.match(authCallbackSource, /await grantSellerAccess\(\)/);
-  // Profile setup is optional now, so the editor must never be the gate that grants access.
+  const userBranchStart = submitSource.indexOf("if (user) {");
+  const userBranchEnd = submitSource.indexOf("const signup = await signUpWithEmail");
+  assert.notEqual(userBranchStart, -1);
+  assert.notEqual(userBranchEnd, -1);
+  assert.ok(userBranchStart < userBranchEnd);
+  const userBranch = submitSource.slice(userBranchStart, userBranchEnd);
+  assert.match(userBranch, /await grantSellerAccess\(\)/);
+  // A brand-new signup must not opt in on the same submission.
+  const newAccountSource = submitSource.slice(userBranchEnd);
+  assert.doesNotMatch(newAccountSource, /grantSellerAccess/);
+  // Profile setup is optional, so the editor must never be the gate that grants access.
   const setupSource = sellerPagesSource.slice(sellerPagesSource.indexOf("export function SellerProfileSetup"));
   assert.doesNotMatch(setupSource, /grantSellerAccess/);
 });
@@ -300,6 +319,22 @@ test("the seller workspace routes are gated by RequireSeller", () => {
   assert.match(appSource, /<Route path="\/seller" element=\{<SellerIntro \/>\}/);
   assert.match(appSource, /<Route path="\/seller\/register" element=\{<SellerRegistration \/>\}/);
   assert.match(appSource, /<Route path="\/seller\/login" element=\{<SellerLogin \/>\}/);
+});
+
+test("the customer dashboard offers selling as an optional upgrade", () => {
+  // Selling stays available, but only as a clear opt-in from the dashboard that leads into
+  // the existing seller flow - never a gate on the customer's own features.
+  assert.match(customerDashboardSource, /to="\/seller"[\s\S]*?<strong>Become a Seller<\/strong>/);
+});
+
+test("opening a seller URL as a customer offers the opt-in, not a refusal", () => {
+  const guardBody = routeGuardsSource.slice(routeGuardsSource.indexOf("export function RequireSeller"));
+  // The old "Seller access required" refusal must be gone.
+  assert.doesNotMatch(guardBody, /Seller access required/);
+  // The denied state points at the seller opt-in and back to the customer dashboard.
+  assert.match(guardBody, /Become a Seller to open this workspace/);
+  assert.match(guardBody, /to="\/seller"/);
+  assert.match(guardBody, /to="\/customer\/dashboard"/);
 });
 
 test("validates a 6-digit verification code and keeps leading zeros", () => {
@@ -325,8 +360,9 @@ test("maps invalid, expired and rate-limited verification codes to distinct mess
 });
 
 test("honors only NexTech's own verification destinations", () => {
-  assert.equal(readAllowedDestination("/seller/dashboard"), "/seller/dashboard");
+  assert.equal(readAllowedDestination("/customer/dashboard"), "/customer/dashboard");
   assert.equal(readAllowedDestination("/reset-password"), "/reset-password");
+  assert.equal(readAllowedDestination("/seller/dashboard"), "/");
   assert.equal(readAllowedDestination("/seller/profile"), "/");
   assert.equal(readAllowedDestination("https://evil.example"), "/");
   assert.equal(readAllowedDestination(""), "/");
@@ -347,12 +383,15 @@ test("the resend notice describes an emailed code, not a confirmation link", () 
   assert.match(verifyEmailSource, /setNotice\(otpSentMessage\)/);
 });
 
-test("the seller signup hands the verified account straight to the dashboard", () => {
-  // The signing-up seller is sent to /verify-email with next=/seller/dashboard, so the
-  // verified session lands on the dashboard instead of a mandatory profile setup step.
-  assert.match(sellerPagesSource, /next=%2Fseller%2Fdashboard/);
+test("a new customer signup lands on the customer dashboard after verification", () => {
+  // The signing-up customer is sent to /verify-email with next=/customer/dashboard, so the
+  // verified session lands on the customer dashboard - never a seller page or a mandatory
+  // profile setup step.
+  assert.match(sellerPagesSource, /next=%2Fcustomer%2Fdashboard/);
+  assert.doesNotMatch(sellerPagesSource, /next=%2Fseller%2Fdashboard/);
   assert.doesNotMatch(sellerPagesSource, /next=%2Fseller%2Fprofile/);
-  assert.match(verifyEmailSource, /destination === "\/seller\/dashboard"/);
+  // The verification screen defaults the destination to the customer dashboard.
+  assert.match(verifyEmailSource, /\|\|\s*"\/customer\/dashboard"/);
 });
 
 test("classifies a login identifier as an email or a username, never both", () => {

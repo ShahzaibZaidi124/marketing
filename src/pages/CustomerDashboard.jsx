@@ -17,6 +17,7 @@ import {
   Settings,
   ShoppingBag,
   Star,
+  Store,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -1024,6 +1025,11 @@ export default function CustomerDashboard() {
             <Link className="dashboard-quick-action" to="/customer/profile">
               <span><PencilLine size={17} /></span>
               <strong>Edit Profile</strong>
+              <ArrowRight size={16} />
+            </Link>
+            <Link className="dashboard-quick-action" to="/seller">
+              <span><Store size={17} /></span>
+              <strong>Become a Seller</strong>
               <ArrowRight size={16} />
             </Link>
           </div>

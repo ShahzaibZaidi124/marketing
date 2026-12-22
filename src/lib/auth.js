@@ -109,10 +109,11 @@ export function getOtpVerificationErrorMessage(error) {
 }
 
 // Destinations NexTech itself issues; anything else falls back to the marketplace,
-// so a `next` parameter can never be used as an open redirect. Seller onboarding now
-// finishes on the dashboard, so /seller/profile is no longer an issued destination and
-// profile setup is never mandatory.
-const allowedCallbackDestinations = ["/seller/dashboard", "/reset-password"];
+// so a `next` parameter can never be used as an open redirect. Registration is
+// customer-first: a new account finishes on /customer/dashboard and never on a seller
+// page, so the seller workspace is not an issued destination and profile setup is never
+// mandatory. Seller access is an optional upgrade taken later from the dashboard.
+const allowedCallbackDestinations = ["/customer/dashboard", "/reset-password"];
 
 export function readAllowedDestination(value) {
   return allowedCallbackDestinations.includes(value) ? value : "/";
@@ -214,7 +215,9 @@ export async function signInWithGoogle() {
       queryParams: {
         prompt: "select_account",
       },
-      redirectTo: `${window.location.origin}/auth/callback`,
+      // New and returning Google accounts are customer-first, so sign-in lands on the
+      // customer dashboard. Seller access is an optional upgrade taken from there.
+      redirectTo: `${window.location.origin}/auth/callback?next=/customer/dashboard`,
     },
   });
 
@@ -286,7 +289,7 @@ export async function signUpWithEmail({ email, password, fullName, username, sel
         username: normalizeUsername(username),
         seller_details: sellerDetails,
       },
-      emailRedirectTo: `${window.location.origin}/auth/callback?next=/seller/dashboard`,
+      emailRedirectTo: `${window.location.origin}/auth/callback?next=/customer/dashboard`,
     },
   });
 

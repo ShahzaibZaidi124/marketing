@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getConfirmationErrorMessage, isConfirmationLinkFailure, readAuthCallbackParams } from "../lib/auth.js";
-import { grantSellerAccess } from "../lib/sellerAccess.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 
 export default function AuthCallback() {
@@ -33,20 +32,10 @@ export default function AuthCallback() {
       })();
     }
 
-    completion.current.then(async () => {
+    completion.current.then(() => {
       if (!active) return;
-      // A confirmation link that lands on the seller dashboard means the account is now
-      // authenticated and verified, so the seller capability is enabled here and the user
-      // continues straight to the dashboard - profile setup is optional and lives behind
-      // Dashboard → Edit Profile. A missing capability never blocks sign-in: the dashboard
-      // guard stays fail-closed.
-      if (callbackParams.returnTo === "/seller/dashboard") {
-        try {
-          await grantSellerAccess();
-        } catch {
-          // Ignore: RequireSeller reports an unavailable capability on the dashboard.
-        }
-      }
+      // The session is authenticated and verified. New accounts are customers, so the
+      // flow continues to the customer dashboard - no seller capability is granted here.
       navigate(callbackParams.returnTo, { replace: true });
     }).catch((authError) => {
       if (!active) return;

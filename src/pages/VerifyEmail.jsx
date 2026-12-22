@@ -15,7 +15,6 @@ import {
   resendConfirmationEmail,
   verifySignupOtp,
 } from "../lib/auth.js";
-import { grantSellerAccess } from "../lib/sellerAccess.js";
 
 // Supabase enforces the resend rate limit server-side; this is a matching client
 // cooldown so the button cannot be hammered before the server would refuse.
@@ -28,11 +27,12 @@ function readInitialEmail(location) {
 }
 
 // Only a destination NexTech itself issued is honored, so the query string can never
-// turn /verify-email into an open redirect.
+// turn /verify-email into an open redirect. A verified account is a customer, so the
+// customer dashboard is the default landing spot.
 function readInitialDestination(location) {
   const fromState = location.state?.next;
   const fromQuery = new URLSearchParams(window.location.search).get("next");
-  return readAllowedDestination(fromState || fromQuery || "");
+  return readAllowedDestination(fromState || fromQuery || "/customer/dashboard");
 }
 
 // New accounts confirm their email with a 6-digit code (Supabase's `{{ .Token }}`
@@ -88,20 +88,10 @@ export default function VerifyEmail() {
 
     setVerifying(true);
     try {
-      const data = await verifySignupOtp({ email: normalizedEmail, token: code });
-      // verifyOtp returns and stores the authenticated session, so the account is
-      // confirmed and signed in at this point.
-      if (data?.session && destination === "/seller/dashboard") {
-        // The account is now authenticated and email-verified, so the seller capability
-        // is enabled here and the user continues straight to the seller dashboard -
-        // profile setup is optional and lives behind Dashboard → Edit Profile. A missing
-        // capability never blocks verification: the dashboard guard stays fail-closed.
-        try {
-          await grantSellerAccess();
-        } catch {
-          // Ignore: RequireSeller reports an unavailable capability on the dashboard.
-        }
-      }
+      // verifyOtp stores the authenticated session, so the account is confirmed and
+      // signed in at this point. New accounts are customers, so the flow continues to
+      // the customer dashboard - no seller capability is granted during verification.
+      await verifySignupOtp({ email: normalizedEmail, token: code });
       navigate(destination, { replace: true });
     } catch (error) {
       setCodeError(getOtpVerificationErrorMessage(error));

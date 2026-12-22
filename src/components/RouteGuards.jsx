@@ -284,7 +284,7 @@ export function RequireSeller({ children }) {
   if (!user || status === "signed-out") {
     return (
       <GuardState icon={LogIn} title="Seller sign-in required">
-        <p>The seller workspace is limited to signed-in seller accounts. Sign in to continue, or <Link className="route-guard-link" to="/seller/register">register as a seller</Link>.</p>
+        <p>The seller workspace is limited to signed-in seller accounts. Sign in to continue, or <Link className="route-guard-link" to="/seller">become a seller</Link>.</p>
         <GoogleOAuthButton />
       </GuardState>
     );
@@ -300,9 +300,11 @@ export function RequireSeller({ children }) {
   }
 
   if (status === "denied") {
+    // A customer who opens a seller URL is not refused: selling is an optional upgrade,
+    // so this offers the opt-in and a way back to the customer dashboard instead.
     return (
-      <GuardState icon={ShieldAlert} title="Seller access required" tone="is-denied">
-        <p>This account has not enabled seller access, so the seller workspace is not available. You can <Link className="route-guard-link" to="/seller/register">register as a seller</Link>, or return to <Link className="route-guard-link" to="/">the marketplace</Link>.</p>
+      <GuardState icon={ShieldAlert} title="Become a Seller to open this workspace">
+        <p>This area is for sellers. You can <Link className="route-guard-link" to="/seller">become a seller</Link> to enable the seller workspace, or return to <Link className="route-guard-link" to="/customer/dashboard">your dashboard</Link>.</p>
       </GuardState>
     );
   }

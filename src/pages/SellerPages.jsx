@@ -235,11 +235,12 @@ export function SellerRegistration() {
           setErrors((current) => ({ ...current, username: duplicateUsernameMessage }));
           return;
         }
-        // Registration collects only the username and email, so an existing signed-in
-        // account keeps its stored full name and seller details (never wiped) and only
-        // its username is refreshed. The account is already authenticated and verified, so
-        // the seller capability is enabled immediately; there is no mandatory profile step
-        // to pass first - profile details are completed later from Dashboard -> Edit Profile.
+        // A signed-in customer is opting in to selling here ("Become a Seller"). The
+        // account is already authenticated and verified, so the secure server-side grant
+        // enables the seller capability and the user continues to the seller workspace.
+        // Registration collects only the username and email, so the account keeps its
+        // stored full name and seller details (never wiped) and only its username is
+        // refreshed - there is no mandatory profile step.
         const existingProfile = await getUserProfile(user.id);
         const fullName = existingProfile?.full_name || user.user_metadata?.full_name || "";
         const sellerDetails = existingProfile?.seller_details || user.user_metadata?.seller_details || {};
@@ -256,47 +257,46 @@ export function SellerRegistration() {
           seller_details: sellerDetails,
         });
         await grantSellerAccess();
-      } else {
-        // Final secure guard before the account is created: the signup trigger would
-        // otherwise silently suffix a taken username, so re-check against the server and
-        // stop with the same inline message. The unique index and trigger stay the last line
-        // of defence for the actual write.
-        if (!(await checkUsernameAvailability(normalizedUsername))) {
-          setErrors((current) => ({ ...current, username: duplicateUsernameMessage }));
-          values.namedItem("username")?.focus();
-          return;
-        }
-        const signup = await signUpWithEmail({
-          email,
-          password,
-          username: normalizedUsername,
-        });
-        accountExists = Boolean(signup.user);
-        if (!signup.user?.id) throw new Error("Supabase created no user account. Please try again.");
-        if (!signup.session) {
-          // Confirm email is ON: there is no authenticated session yet, so the
-          // trigger-created profile is not readable (RLS requires auth.uid() = id).
-          // Leave the profile entirely to the database trigger and hand the account to
-          // the verification screen, which emails a 6-digit code. verifyOtp then
-          // establishes the session, enables the seller capability and continues to the
-          // seller dashboard - profile setup is optional and lives behind
-          // Dashboard -> Edit Profile. The normalized email and the destination ride in
-          // the query so the screen survives a refresh, a new tab or a copied URL.
-          navigate(
-            `/verify-email?email=${encodeURIComponent(email)}&next=%2Fseller%2Fdashboard`,
-            { replace: true, state: { email, next: "/seller/dashboard" } },
-          );
-          return;
-        }
-        // Confirm email is OFF: the user is already confirmed and the trigger has created
-        // the profile (with the authoritative, possibly suffixed username). The account is
-        // authenticated and verified, so the seller capability is enabled right away; there
-        // is no mandatory profile step to gate it.
-        await grantSellerAccess();
+        navigate("/seller/dashboard", { replace: true });
+        return;
       }
-      // Onboarding ends here: the user lands on the seller dashboard and completes the
-      // profile whenever they choose, rather than being forced through profile setup.
-      navigate("/seller/dashboard", { replace: true });
+
+      // Final secure guard before the account is created: the signup trigger would
+      // otherwise silently suffix a taken username, so re-check against the server and
+      // stop with the same inline message. The unique index and trigger stay the last line
+      // of defence for the actual write.
+      if (!(await checkUsernameAvailability(normalizedUsername))) {
+        setErrors((current) => ({ ...current, username: duplicateUsernameMessage }));
+        values.namedItem("username")?.focus();
+        return;
+      }
+      const signup = await signUpWithEmail({
+        email,
+        password,
+        username: normalizedUsername,
+      });
+      accountExists = Boolean(signup.user);
+      if (!signup.user?.id) throw new Error("Supabase created no user account. Please try again.");
+      if (!signup.session) {
+        // Confirm email is ON: there is no authenticated session yet, so the
+        // trigger-created profile is not readable (RLS requires auth.uid() = id).
+        // Leave the profile entirely to the database trigger and hand the account to
+        // the verification screen, which emails a 6-digit code. verifyOtp then
+        // establishes the session and continues to the customer dashboard - a new
+        // account is a customer, and seller access is an optional upgrade taken from
+        // there. The normalized email and the destination ride in the query so the
+        // screen survives a refresh, a new tab or a copied URL.
+        navigate(
+          `/verify-email?email=${encodeURIComponent(email)}&next=%2Fcustomer%2Fdashboard`,
+          { replace: true, state: { email, next: "/customer/dashboard" } },
+        );
+        return;
+      }
+      // Confirm email is OFF: the user is already confirmed and the trigger has created
+      // the profile (with the authoritative, possibly suffixed username). New accounts
+      // always start as customers, so onboarding ends on the buyer dashboard and no
+      // seller capability is granted here.
+      navigate("/customer/dashboard", { replace: true });
     } catch (registrationError) {
       const duplicateMessage = getDuplicateUsernameErrorMessage(registrationError);
       if (duplicateMessage) {

@@ -4,6 +4,7 @@ import {
   BriefcaseBusiness,
   Code2,
   Search,
+  X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import ServiceCard from "../components/ServiceCard.jsx";
@@ -31,11 +32,42 @@ export default function Home() {
 
   return (
     <main className="market-home">
-      <section className="market-section nextech-intro-section" aria-labelledby="nextech-intro-heading">
+      <section className="market-section nextech-intro-section" aria-labelledby="nextech-brand-heading">
         <div className="nextech-intro">
-          <h1 className="nextech-intro-heading" id="nextech-intro-heading">Welcome to NexTech</h1>
+          <h1 className="nextech-brand-heading" id="nextech-brand-heading">
+            <img className="brand-logo" src="/images/nextech-logo.png" alt="NexTech" />
+          </h1>
+          <form className="service-search homepage-service-search" role="search" onSubmit={(event) => event.preventDefault()}>
+            <Search size={19} aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Search services"
+              placeholder="Search for a service..."
+              value={submittedQuery}
+              onChange={(event) => setSubmittedQuery(event.target.value)}
+            />
+            {submittedQuery && (
+              <button
+                className="explore-search-clear"
+                type="button"
+                aria-label="Clear service search"
+                onClick={() => setSubmittedQuery("")}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
+          </form>
+          <h2 className="nextech-intro-heading" id="nextech-intro-heading">Welcome to NexTech</h2>
           <p className="nextech-intro-text">NexTech is a digital freelance services marketplace designed to connect customers with professional digital solutions. It aims to make it easier for businesses, creators, and individuals to find services that help bring their ideas to life.</p>
         </div>
+      </section>
+
+      <section className="market-section nextech-sale-promo-section" aria-label="NexTech New Year Sale 2027">
+        <img
+          className="nextech-sale-promo-image"
+          src="/images/nextech-new-year-sale.png"
+          alt="NexTech New Year Sale 2027 — 20% OFF"
+        />
       </section>
 
       <section className="market-section featured-section" id="services">
@@ -55,7 +87,7 @@ export default function Home() {
         ) : (
           <div className="service-empty-state">
             <span className="category-icon"><Search size={21} /></span>
-            <h3>No matching services</h3>
+            <h3>No services found</h3>
             <p>Try a broader search, or browse all featured services.</p>
             <button className="market-button market-button-outline" type="button" onClick={() => setSubmittedQuery("")}>Show all services</button>
           </div>

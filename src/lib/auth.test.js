@@ -260,7 +260,7 @@ test("the seller routes are gone and customer login and register are routed", ()
   assert.match(appSource, /<Route path="\/register" element=\{<CustomerRegister \/>\}/);
 });
 
-test("the customer dashboard keeps Explore Services and drops the seller opt-in", () => {
+test("the customer dashboard keeps its Explore Services link and drops the seller opt-in", () => {
   assert.match(customerDashboardSource, /to="\/services"[\s\S]*?<strong>Explore Services<\/strong>/);
   assert.doesNotMatch(customerDashboardSource, /Become a Seller/);
   assert.doesNotMatch(customerDashboardSource, /to="\/seller"/);

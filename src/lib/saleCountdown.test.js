@@ -6,6 +6,7 @@ import {
   SALE_START_MS,
   getSaleCountdown,
   getSalePhase,
+  getSalePricing,
 } from "./saleCountdown.js";
 
 const SECOND = 1000;
@@ -44,6 +45,21 @@ test("before the sale it counts down to the start time", () => {
 test("the moment the sale starts it switches to the active phase", () => {
   assert.equal(getSalePhase(SALE_START_MS), SALE_PHASE.ACTIVE);
   assert.equal(getSaleCountdown(SALE_START_MS).phase, SALE_PHASE.ACTIVE);
+});
+
+test("sale pricing switches on at the start and off at the end", () => {
+  const before = getSalePricing(5000, SALE_START_MS - 1);
+  const active = getSalePricing(5000, SALE_START_MS);
+  const lastSaleMoment = getSalePricing(5000, SALE_END_MS - 1);
+  const ended = getSalePricing(5000, SALE_END_MS);
+
+  assert.deepEqual(before, { originalPrice: 5000, price: 5000, discountedPrice: 4000, discountActive: false });
+  assert.deepEqual(active, { originalPrice: 5000, price: 4000, discountedPrice: 4000, discountActive: true });
+  assert.equal(lastSaleMoment.price, 4000);
+  assert.equal(lastSaleMoment.discountActive, true);
+  assert.equal(ended.price, 5000);
+  assert.equal(ended.discountActive, false);
+  assert.equal(getSalePricing(1200.5, SALE_START_MS).price, 960.4);
 });
 
 // DURING — counts down to the end.

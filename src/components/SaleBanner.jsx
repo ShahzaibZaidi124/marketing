@@ -20,7 +20,7 @@ export default function SaleBanner() {
         <div className="sale-banner-actions">
           <SaleCountdown variant="compact" />
           <Link className="market-button market-button-primary sale-banner-cta" to="/services">
-            Explore services <ArrowRight size={15} />
+            Explore Services <ArrowRight size={15} />
           </Link>
         </div>
       </div>

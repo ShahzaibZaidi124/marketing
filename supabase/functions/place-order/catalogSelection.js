@@ -1,3 +1,5 @@
+import { getSalePricing } from "../_shared/salePricing.js";
+
 function validPrice(value) {
   if (value === null || value === undefined || value === "") return null;
   const price = Number(value);
@@ -19,6 +21,7 @@ export function resolveOrderCatalogSelection({
   packageId,
   servicePackage,
   activePackageExists = false,
+  nowMs = Date.now(),
 }) {
   if (!service || service.is_active !== true) {
     return { value: null, status: 404, error: "This service is not currently available for orders." };
@@ -49,5 +52,6 @@ export function resolveOrderCatalogSelection({
     return { value: null, status: 400, error: "A valid price and currency are not available for this selection." };
   }
 
-  return { value: { packageName, price, currency }, status: 200, error: "" };
+  const finalPrice = packageId ? getSalePricing(price, nowMs).price : price;
+  return { value: { packageName, price: finalPrice, currency }, status: 200, error: "" };
 }

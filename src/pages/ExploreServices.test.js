@@ -1,4 +1,4 @@
-// Static review of the customer-facing Explore page catalog wiring. The project
+// Static review of the customer-facing Explore Services catalog wiring. The project
 // has no DOM test runner installed, so — like the migration review tests under
 // supabase/tests — these tests pin the source-level guarantees that matter:
 //
@@ -15,25 +15,38 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const exploreSource = readFileSync(join(here, "ExploreServices.jsx"), "utf8");
+const exploreServicesSource = readFileSync(join(here, "ExploreServices.jsx"), "utf8");
 const dataSource = readFileSync(join(here, "..", "data", "services.js"), "utf8");
+const appSource = readFileSync(join(here, "..", "App.jsx"), "utf8");
+const headerSource = readFileSync(join(here, "..", "components", "Header.jsx"), "utf8");
+const marketplaceSource = readFileSync(join(here, "MarketplaceComingSoon.jsx"), "utf8");
+
+test("Explore Services and Marketplace are separate pages", () => {
+  assert.equal((appSource.match(/<Route path="\/services" element={<ExploreServices \/>} \/>/g) || []).length, 1);
+  assert.equal((appSource.match(/<Route path="\/marketplace" element={<MarketplaceComingSoon \/>} \/>/g) || []).length, 1);
+  assert.match(headerSource, /\{ label: "Explore Services", to: "\/services" \}/);
+  assert.match(headerSource, /\{ label: "Marketplace", to: "\/marketplace" \}/);
+  assert.match(exploreServicesSource, /<h1>Explore Services<\/h1>/);
+  assert.match(marketplaceSource, /<h1>Marketplace is coming soon!<\/h1>/);
+  assert.match(marketplaceSource, /Discover opportunities, connect with freelancers and bring your digital projects to life\./);
+});
 
 test("the services come from the live DB-driven catalog, not a module constant", () => {
-  assert.match(exploreSource, /const \{ services, usingReferenceCatalog, catalogError \} = useMarketplace\(\)/);
+  assert.match(exploreServicesSource, /const \{ services, usingReferenceCatalog, catalogError \} = useMarketplace\(\)/);
   assert.match(
-    exploreSource,
+    exploreServicesSource,
     /import \{ useMarketplace \} from "\.\.\/context\/MarketplaceContext\.jsx"/,
   );
   // The page never imports the seed/reference data and never queries a table.
-  assert.doesNotMatch(exploreSource, /from "\.\.\/data\/services\.js"/);
-  assert.doesNotMatch(exploreSource, /from\("services"\)/);
+  assert.doesNotMatch(exploreServicesSource, /from "\.\.\/data\/services\.js"/);
+  assert.doesNotMatch(exploreServicesSource, /from\("services"\)/);
 });
 
 test("customer-facing category browsing and filtering are gone", () => {
-  assert.doesNotMatch(exploreSource, /serviceCategories/);
-  assert.doesNotMatch(exploreSource, /getActiveServiceCategories/);
-  assert.doesNotMatch(exploreSource, /selectedCategory|chooseCategory|categories/);
-  assert.doesNotMatch(exploreSource, /sellerInput/);
+  assert.doesNotMatch(exploreServicesSource, /serviceCategories/);
+  assert.doesNotMatch(exploreServicesSource, /getActiveServiceCategories/);
+  assert.doesNotMatch(exploreServicesSource, /selectedCategory|chooseCategory|categories/);
+  assert.doesNotMatch(exploreServicesSource, /sellerInput/);
   // ...and the constant must not exist anywhere any more.
   assert.doesNotMatch(dataSource, /export const serviceCategories\b/);
 });
@@ -55,8 +68,8 @@ test("existing search, sort and price/delivery filtering is preserved", () => {
     "clearFilters",
     "hasActiveFilters",
   ]) {
-    assert.match(exploreSource, new RegExp(`\\b${marker}\\b`), `Explore page must keep ${marker}`);
+    assert.match(exploreServicesSource, new RegExp(`\\b${marker}\\b`), `Explore Services page must keep ${marker}`);
   }
   // A cleared filter set restores the default sort.
-  assert.match(exploreSource, /setSortOrder\("recommended"\)/);
+  assert.match(exploreServicesSource, /setSortOrder\("recommended"\)/);
 });

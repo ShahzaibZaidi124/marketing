@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { resolveOrderCatalogSelection } from "./catalogSelection.js";
+import { SALE_END_MS, SALE_START_MS } from "../_shared/salePricing.js";
 
 const activeService = {
   id: "service-a",
@@ -9,8 +10,12 @@ const activeService = {
   currency: "PKR",
 };
 
+function resolveBeforeSale(selection) {
+  return resolveOrderCatalogSelection({ ...selection, nowMs: SALE_START_MS - 1 });
+}
+
 test("accepts a package only when it belongs to the selected active service", () => {
-  const result = resolveOrderCatalogSelection({
+  const result = resolveBeforeSale({
     service: activeService,
     packageId: "basic",
     servicePackage: {
@@ -26,7 +31,7 @@ test("accepts a package only when it belongs to the selected active service", ()
 });
 
 test("rejects packages belonging to another service or inactive packages", () => {
-  const otherServicePackage = resolveOrderCatalogSelection({
+  const otherServicePackage = resolveBeforeSale({
     service: activeService,
     packageId: "premium",
     servicePackage: {
@@ -39,7 +44,7 @@ test("rejects packages belonging to another service or inactive packages", () =>
   });
   assert.equal(otherServicePackage.status, 404);
 
-  const inactivePackage = resolveOrderCatalogSelection({
+  const inactivePackage = resolveBeforeSale({
     service: activeService,
     packageId: "basic",
     servicePackage: {
@@ -54,12 +59,12 @@ test("rejects packages belonging to another service or inactive packages", () =>
 });
 
 test("rejects inactive services and missing package selection", () => {
-  assert.equal(resolveOrderCatalogSelection({
+  assert.equal(resolveBeforeSale({
     service: { ...activeService, is_active: false },
     packageId: null,
   }).status, 404);
 
-  assert.equal(resolveOrderCatalogSelection({
+  assert.equal(resolveBeforeSale({
     service: activeService,
     packageId: null,
     activePackageExists: true,
@@ -67,7 +72,7 @@ test("rejects inactive services and missing package selection", () => {
 });
 
 test("uses a service base price only when no active package is required", () => {
-  const result = resolveOrderCatalogSelection({
+  const result = resolveBeforeSale({
     service: { ...activeService, base_price: "1200.50" },
     packageId: null,
     activePackageExists: false,
@@ -75,8 +80,18 @@ test("uses a service base price only when no active package is required", () => 
   assert.deepEqual(result.value, { packageName: null, price: 1200.5, currency: "PKR" });
 });
 
-test("rejects a service with no configured price instead of treating it as free", () => {
+test("does not discount a service base price without a selected package", () => {
   const result = resolveOrderCatalogSelection({
+    service: { ...activeService, base_price: "1200.50" },
+    packageId: null,
+    activePackageExists: false,
+    nowMs: SALE_START_MS,
+  });
+  assert.equal(result.value.price, 1200.5);
+});
+
+test("rejects a service with no configured price instead of treating it as free", () => {
+  const result = resolveBeforeSale({
     service: activeService,
     packageId: null,
     activePackageExists: false,
@@ -86,7 +101,7 @@ test("rejects a service with no configured price instead of treating it as free"
 });
 
 test("rejects a package whose billing period does not match its service", () => {
-  const result = resolveOrderCatalogSelection({
+  const result = resolveBeforeSale({
     service: { ...activeService, base_price: 5000, billing_period: "monthly" },
     packageId: "basic",
     servicePackage: {
@@ -104,7 +119,7 @@ test("rejects a package whose billing period does not match its service", () => 
 });
 
 test("accepts a package whose billing period matches its service", () => {
-  const result = resolveOrderCatalogSelection({
+  const result = resolveBeforeSale({
     service: { ...activeService, billing_period: "monthly" },
     packageId: "standard",
     servicePackage: {
@@ -121,7 +136,7 @@ test("accepts a package whose billing period matches its service", () => {
 });
 
 test("treats a missing billing period on either side as one_time", () => {
-  const result = resolveOrderCatalogSelection({
+  const result = resolveBeforeSale({
     service: { ...activeService, billing_period: "one_time" },
     packageId: "basic",
     servicePackage: {
@@ -134,4 +149,49 @@ test("treats a missing billing period on either side as one_time", () => {
     },
   });
   assert.deepEqual(result.value, { packageName: "Basic", price: 5000, currency: "PKR" });
+});
+
+test("the trusted order price is discounted only inside the New Year sale window", () => {
+  const selection = {
+    service: activeService,
+    packageId: "basic",
+    servicePackage: {
+      id: "basic",
+      service_id: "service-a",
+      name: "Basic",
+      price: 5000,
+      currency: "PKR",
+      is_active: true,
+    },
+  };
+
+  const before = resolveOrderCatalogSelection({ ...selection, nowMs: SALE_START_MS - 1 });
+  const during = resolveOrderCatalogSelection({ ...selection, nowMs: SALE_START_MS });
+  const finalSaleMoment = resolveOrderCatalogSelection({ ...selection, nowMs: SALE_END_MS - 1 });
+  const after = resolveOrderCatalogSelection({ ...selection, nowMs: SALE_END_MS });
+
+  assert.equal(before.value.price, 5000);
+  assert.equal(during.value.price, 4000);
+  assert.equal(finalSaleMoment.value.price, 4000);
+  assert.equal(after.value.price, 5000);
+});
+
+test("monthly packages receive the same sale calculation without changing their billing period", () => {
+  const result = resolveOrderCatalogSelection({
+    service: { ...activeService, billing_period: "monthly" },
+    packageId: "standard",
+    servicePackage: {
+      id: "standard",
+      service_id: "service-a",
+      name: "Standard",
+      price: 12000,
+      currency: "PKR",
+      is_active: true,
+      billing_period: "monthly",
+    },
+    nowMs: SALE_START_MS,
+  });
+
+  assert.equal(result.value.price, 9600);
+  assert.equal(result.value.packageName, "Standard");
 });

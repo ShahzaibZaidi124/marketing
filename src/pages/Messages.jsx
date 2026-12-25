@@ -300,7 +300,7 @@ export default function Messages() {
       )}
 
       <div className="messages-page-footer">
-        <Link to="/services">Back to services</Link>
+        <Link to="/services">Back to Explore Services</Link>
       </div>
     </main>
   );

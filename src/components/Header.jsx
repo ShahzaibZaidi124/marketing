@@ -7,7 +7,9 @@ import { brandNameWithoutTrailingPeriod } from "../lib/platformSettings.js";
 
 const links = [
   { label: "Home", to: "/" },
+  { label: "About", to: "/about" },
   { label: "Explore Services", to: "/services" },
+  { label: "Marketplace", to: "/marketplace" },
   { label: "Messages", to: "/messages" },
   { label: "Dashboard", to: "/customer/dashboard" },
   { label: "Admin", to: "/admin-access" },

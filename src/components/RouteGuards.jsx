@@ -58,7 +58,7 @@ export function RequireAuth({ children }) {
       <GuardState icon={LogIn} title="Sign in to use messages">
         <p>Messages are private to your NexTech account. Sign in with Google to start a conversation with the NexTech team.</p>
         <GoogleOAuthButton />
-        <Link className="route-guard-link" to="/services">Browse services instead</Link>
+        <Link className="route-guard-link" to="/services">Explore services instead</Link>
       </GuardState>
     );
   }

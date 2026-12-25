@@ -16,6 +16,8 @@ import CatalogFallbackNotice from "../components/CatalogFallbackNotice.jsx";
 import { serviceDetailsByCategory, servicePackages } from "../data/services.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
+import { useSaleCountdown } from "../components/SaleCountdown.jsx";
+import { getSalePricing } from "../lib/saleCountdown.js";
 
 const frequentlyAskedQuestions = [
   {
@@ -61,8 +63,17 @@ function ServiceGallery({ service, images, selectedImage, onSelectImage }) {
   );
 }
 
-function PricingPackage({ packageOption, selected, onSelect, serviceId }) {
+function formatPackagePrice(price) {
+  return `PKR ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 }).format(price)}`;
+}
+
+function hasValidPrice(price) {
+  return price !== null && price !== undefined && price !== "" && Number.isFinite(Number(price)) && Number(price) >= 0;
+}
+
+function PricingPackage({ packageOption, selected, onSelect, serviceId, nowMs }) {
   const isMonthly = packageOption.billingPeriod === "monthly";
+  const pricing = hasValidPrice(packageOption.price) ? getSalePricing(packageOption.price, nowMs) : null;
   const inputId = `service-package-${serviceId}-${packageOption.id}`;
   return (
     <article className={`service-package${selected ? " service-package-selected" : ""}`}>
@@ -79,7 +90,18 @@ function PricingPackage({ packageOption, selected, onSelect, serviceId }) {
           <span><strong>{packageOption.name}</strong><small>{isMonthly ? "Monthly" : "One-time"}</small></span>
           <span className="service-package-radio" aria-hidden="true"><span /></span>
         </span>
-        <span className="service-package-price">PKR {new Intl.NumberFormat("en-PK").format(packageOption.price)}{isMonthly ? " / month" : ""}</span>
+        {pricing?.discountActive ? (
+          <span className="service-package-sale-pricing">
+            <span className="service-package-original-price"><s>{formatPackagePrice(pricing.originalPrice)}</s></span>
+            <span className="service-package-sale-line">
+              <strong className="service-package-price service-package-discounted-price">{formatPackagePrice(pricing.price)}</strong>
+              <span className="service-package-discount-badge">-20%</span>
+              {isMonthly && <small className="service-package-monthly">/ month</small>}
+            </span>
+          </span>
+        ) : (
+          <span className="service-package-price">{pricing ? formatPackagePrice(pricing.originalPrice) : "Price unavailable"}{isMonthly ? " / month" : ""}</span>
+        )}
         <span className="service-package-summary">{packageOption.summary}</span>
         <span className="service-package-divider" />
         <span className="service-package-delivery"><Clock3 size={15} /> {packageOption.deliveryDays}-day delivery</span>
@@ -102,6 +124,7 @@ export default function ServiceDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const { services, savedServiceIds, toggleSavedService, recordRecentlyViewed, usingReferenceCatalog, catalogError } = useMarketplace();
+  const saleCountdown = useSaleCountdown();
   const packageParam = searchParams.get("package");
   const service = services.find((item) => item.id === id);
   const details = service?.details || (service ? serviceDetailsByCategory[service.categoryId] : undefined);
@@ -112,6 +135,9 @@ export default function ServiceDetails() {
   const [reportNotice, setReportNotice] = useState("");
   const { user, loading: authLoading } = useAuth();
   const selectedPackage = packageOptions.find((item) => item.id === selectedPackageId) || packageOptions[0];
+  const selectedPricing = selectedPackage && hasValidPrice(selectedPackage.price)
+    ? getSalePricing(selectedPackage.price, saleCountdown.nowMs)
+    : null;
 
   useEffect(() => {
     setSelectedImage(0);
@@ -140,7 +166,7 @@ export default function ServiceDetails() {
       <main className="service-detail-not-found">
         <span className="market-eyebrow">SERVICE DETAILS UNAVAILABLE</span>
         <h1>Details for this service aren’t ready.</h1>
-        <p>Return to Explore Services to browse the NexTech catalog.</p>
+        <p>Return to Explore Services to browse NexTech services.</p>
         <Link className="market-button market-button-primary" to="/services">Explore Services <ArrowUpRight size={15} /></Link>
       </main>
     );
@@ -207,11 +233,25 @@ export default function ServiceDetails() {
               serviceId={service.id}
               selected={selectedPackageId === packageOption.id}
               onSelect={() => setSelectedPackageId(packageOption.id)}
+              nowMs={saleCountdown.nowMs}
             />
           ))}
         </div>
         {selectedPackage && <div className="selected-package-summary">
-          <span>Selected: <strong>{selectedPackage.name}</strong> · PKR {new Intl.NumberFormat("en-PK").format(selectedPackage.price)}{selectedPackage.billingPeriod === "monthly" ? " / month" : ""} · {selectedPackage.deliveryDays} days</span>
+          <span>
+            Selected: <strong>{selectedPackage.name}</strong> ·{" "}
+            {selectedPricing?.discountActive ? (
+              <span className="selected-package-price-sale">
+                <s>{formatPackagePrice(selectedPricing.originalPrice)}</s>
+                <strong>{formatPackagePrice(selectedPricing.price)}</strong>
+                <small className="service-package-discount-badge">-20%</small>
+                {selectedPackage.billingPeriod === "monthly" && <span>/ month</span>}
+              </span>
+            ) : selectedPricing
+              ? <>{formatPackagePrice(selectedPricing.originalPrice)}{selectedPackage.billingPeriod === "monthly" ? " / month" : ""}</>
+              : "Price unavailable"}
+            {" "}· {selectedPackage.deliveryDays} days
+          </span>
           <Link className="market-button market-button-primary" to={`/services/${service.id}/order?package=${selectedPackage.id}`}>Place Order <ArrowRight size={15} /></Link>
         </div>}
       </section>

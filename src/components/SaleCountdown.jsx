@@ -10,13 +10,19 @@ const units = [
 
 const pad = (value) => String(value).padStart(2, "0");
 
-export default function SaleCountdown({ variant = "compact" }) {
-  const [countdown, setCountdown] = useState(() => getSaleCountdown(Date.now()));
+export function useSaleCountdown() {
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    const timer = setInterval(() => setCountdown(getSaleCountdown(Date.now())), 1000);
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  return { ...getSaleCountdown(nowMs), nowMs };
+}
+
+export default function SaleCountdown({ variant = "compact" }) {
+  const countdown = useSaleCountdown();
 
   if (countdown.phase === SALE_PHASE.ENDED) {
     return (

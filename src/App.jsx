@@ -12,6 +12,7 @@ import { NotFound, TemplateDetail } from "./pages/TemplateDetail.jsx";
 import Demo from "./pages/Demo.jsx";
 import Order from "./pages/Order.jsx";
 import ExploreServices from "./pages/ExploreServices.jsx";
+import MarketplaceComingSoon from "./pages/MarketplaceComingSoon.jsx";
 import ServiceDetails from "./pages/ServiceDetails.jsx";
 import ServiceOrder from "./pages/ServiceOrder.jsx";
 import Messages from "./pages/Messages.jsx";
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="/demo/:id" element={<Demo />} />
           <Route path="/order/:id" element={<Order />} />
           <Route path="/services" element={<ExploreServices />} />
+          <Route path="/marketplace" element={<MarketplaceComingSoon />} />
           <Route path="/services/:id/order" element={<ServiceOrder />} />
           <Route path="/services/:id" element={<ServiceDetails />} />
           <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />

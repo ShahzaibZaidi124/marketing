@@ -66,9 +66,9 @@ export default function ExploreServices() {
     <main className="explore-page">
       <section className="explore-page-intro">
         <div className="market-section explore-intro-inner">
-          <span className="market-eyebrow">THE NEXTECH CATALOG</span>
-          <h1>Explore NexTech Services</h1>
-          <p>Browse the official NexTech catalog and choose the package that fits your project.</p>
+          <span className="market-eyebrow">EXPLORE NEXTECH SERVICES</span>
+          <h1>Explore Services</h1>
+          <p>Browse the official NexTech services and choose the package that fits your project.</p>
           <form className="explore-search" onSubmit={searchServices} role="search">
             <Search size={19} aria-hidden="true" />
             <input
@@ -110,7 +110,7 @@ export default function ExploreServices() {
 
         <section className="explore-results" aria-label="NexTech services">
           <div className="explore-results-heading">
-            <div><h2>NexTech services</h2><p>{filteredServices.length} {filteredServices.length === 1 ? "service" : "services"}</p></div>
+            <div><h2>Available services</h2><p>{filteredServices.length} {filteredServices.length === 1 ? "service" : "services"}</p></div>
             <label className="sort-control"><span>Sort by</span><select aria-label="Sort services" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>{sortOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
           </div>
 

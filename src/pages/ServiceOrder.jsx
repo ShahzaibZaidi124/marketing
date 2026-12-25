@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Clock3, FileText, ShoppingBag } from "lucide-rea
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
+import { useSaleCountdown } from "../components/SaleCountdown.jsx";
 import {
   buildPlaceOrderRequest,
   getCatalogLoadErrorMessage,
@@ -10,6 +11,7 @@ import {
   submitClientOrder,
   validateOrderDraft,
 } from "../lib/serviceCatalog.js";
+import { getSalePricing } from "../lib/saleCountdown.js";
 
 function formatPrice(price, currency = "PKR") {
   const value = Number(price);
@@ -27,6 +29,7 @@ export default function ServiceOrder() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { services } = useMarketplace();
+  const saleCountdown = useSaleCountdown();
   const servicePreview = services.find((item) => item.id === id);
   const [catalogService, setCatalogService] = useState(null);
   const [packageId, setPackageId] = useState(searchParams.get("package") || "");
@@ -72,7 +75,21 @@ export default function ServiceOrder() {
   const packagePreview = selectedPackage || referencePackage;
   const actualPrice = selectedPackage?.price ?? catalogService?.base_price;
   const actualCurrency = selectedPackage?.currency || catalogService?.currency || "PKR";
+  const actualBillingPeriod = selectedPackage?.billing_period ?? catalogService?.billing_period ?? packagePreview?.billingPeriod;
+  const isMonthly = actualBillingPeriod === "monthly";
   const displayName = catalogService?.name || servicePreview?.title || "Service";
+  const hasActualPrice = actualPrice !== null
+    && actualPrice !== undefined
+    && actualPrice !== ""
+    && Number.isFinite(Number(actualPrice))
+    && Number(actualPrice) >= 0;
+  const orderable = Boolean(catalogService && hasActualPrice);
+  const salePricing = orderable
+    ? selectedPackage
+      ? getSalePricing(actualPrice, saleCountdown.nowMs)
+      : { originalPrice: Number(actualPrice), price: Number(actualPrice), discountActive: false }
+    : null;
+  const formattedPrice = orderable ? formatPrice(salePricing.price, actualCurrency) : "Unavailable";
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -135,9 +152,6 @@ export default function ServiceOrder() {
     );
   }
 
-  const orderable = Boolean(catalogService && actualPrice !== null && actualPrice !== undefined);
-  const formattedPrice = orderable ? formatPrice(actualPrice, actualCurrency) : "Unavailable";
-
   return (
     <main className="market-section service-order-page">
       <Link className="service-order-back" to={`/services/${id}`}>
@@ -163,7 +177,18 @@ export default function ServiceOrder() {
                 <h3>{displayName}</h3>
                 <p>{packagePreview?.name || "Standard service"}{packagePreview ? " package" : ""}</p>
               </div>
-              <strong className="service-order-listing-price">{catalogLoading ? "Loading…" : formattedPrice}</strong>
+              <strong className="service-order-listing-price">
+                {catalogLoading ? "Loading…" : !orderable ? "Unavailable" : salePricing.discountActive ? (
+                  <span className="service-order-sale-pricing">
+                    <s>{formatPrice(salePricing.originalPrice, actualCurrency)}</s>
+                    <span className="service-order-sale-current">
+                      {formattedPrice}
+                      <small>-20%</small>
+                    </span>
+                    {isMonthly && <small className="service-order-monthly">/ month</small>}
+                  </span>
+                ) : <>{formattedPrice}{isMonthly ? " / month" : ""}</>}
+              </strong>
             </div>
             {(selectedPackage?.description || referencePackage?.summary) && (
               <p className="service-order-project">{selectedPackage?.description || referencePackage.summary}</p>
@@ -190,9 +215,23 @@ export default function ServiceOrder() {
                   aria-invalid={Boolean(fieldErrors.packageId)}
                   aria-describedby={fieldErrors.packageId ? "packageId-error" : undefined}
                 >
-                  {catalogService.packages.map((option) => (
-                    <option key={option.id} value={option.id}>{option.name} · {formatPrice(option.price, option.currency)}</option>
-                  ))}
+                  {catalogService.packages.map((option) => {
+                    const optionHasPrice = option.price !== null
+                      && option.price !== undefined
+                      && option.price !== ""
+                      && Number.isFinite(Number(option.price))
+                      && Number(option.price) >= 0;
+                    const optionPricing = optionHasPrice ? getSalePricing(option.price, saleCountdown.nowMs) : null;
+                    const optionMonthly = option.billing_period === "monthly";
+                    return (
+                      <option key={option.id} value={option.id}>
+                        {option.name} · {optionPricing?.discountActive
+                          ? `${formatPrice(optionPricing.price, option.currency)} (-20%; regular ${formatPrice(optionPricing.originalPrice, option.currency)})`
+                          : formatPrice(option.price, option.currency)}
+                        {optionMonthly ? " / month" : ""}
+                      </option>
+                    );
+                  })}
                 </select>
                 <FieldError id="packageId-error">{fieldErrors.packageId}</FieldError>
               </div>

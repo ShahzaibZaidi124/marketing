@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, ArrowUpRight, Compass, Layers3, Mail, MessageCircle, PenTool, Sparkles, Target, WandSparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Layers3, Mail, PenTool, WandSparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSiteSettings } from "../context/SiteSettingsContext.jsx";
 
@@ -7,6 +7,25 @@ const serviceList = [
   { Icon: PenTool, num: "01", title: "Digital experiences", text: "Custom-designed websites that make your idea feel entirely your own. Thoughtful strategy, original design, and the details that make it memorable." },
   { Icon: Layers3, num: "02", title: "Brand & identity", text: "A clear point of view, captured in a visual identity built to go wherever your next idea takes you." },
   { Icon: WandSparkles, num: "03", title: "Something a little different", text: "Have a specific challenge in mind? Tell us a little about it and we’ll find the right way to help." },
+];
+
+const nextechServices = [
+  "Website Development",
+  "E-commerce Development",
+  "UI/UX Design",
+  "Graphic Design",
+  "Video Editing",
+  "Digital Marketing",
+  "App Development",
+  "Content Writing",
+];
+
+const nextechBenefits = [
+  "Multiple digital services in one place.",
+  "Clear packages and pricing.",
+  "Simple and convenient ordering.",
+  "Customer-focused support.",
+  "Solutions for different digital project needs.",
 ];
 
 export function Services() {
@@ -21,11 +40,63 @@ export function Services() {
 
 export function About() {
   return (
-    <main>
-      <section className="page-hero info-hero about-hero"><div className="section-topline"><span>INDEPENDENT BY NATURE</span><span>01 / A LITTLE ABOUT US</span></div><div className="page-hero-content"><span className="eyebrow"><Compass size={13} /> A small note from our studio</span><h1>We think good things<br /><span className="gradient-text">deserve good beginnings.</span></h1><p>We’re NexTech. A little creative studio from Lahore, Pakistan,<br className="desktop-break" /> with a soft spot for people making things happen.</p></div><div className="page-hero-bottom"><span>MADE WITH INTENTION, ALWAYS</span><span>LAHORE · EVERYWHERE</span></div></section>
-      <section className="about-story section"><div className="story-index"><span>01 — THE IDEA</span></div><div className="story-copy"><h2>It’s hard to make something new when you’re still figuring out where to begin.</h2><p>We’ve seen brilliant ideas get buried under the busywork. The blank pages, the endless decisions, the starting-over-again. So we made a more considered place to start.</p><p>NexTech is a little independent studio and marketplace built for people with somewhere to go. Thoughtful website templates for the quicker beginning — and a real creative team to call on when your idea needs something more.</p><Link className="text-link" to="/templates">Find something to build on <ArrowUpRight size={14} /></Link></div></section>
-      <section className="about-values"><div className="section values-inner"><span className="eyebrow">A few things we believe</span><div className="values-grid"><div><Target size={19} /><h3>Good design means something.</h3><p>Not more decoration. Just a little more thought in all the right places.</p></div><div><Sparkles size={19} /><h3>The details are the whole thing.</h3><p>Care shows up in the small things — and people can always feel it.</p></div><div><MessageCircle size={19} /><h3>Work works better together.</h3><p>We believe good work starts with a good, honest conversation.</p></div></div></div></section>
-      <section className="info-cta"><span className="eyebrow">There’s always room for another good idea</span><h2>Let’s see what you’re making.</h2><Link className="button button-primary" to="/contact">Come say hello <ArrowRight size={15} /></Link></section>
+    <main className="nextech-about-page">
+      <section className="nextech-about-hero">
+        <div className="nextech-about-container">
+          <span className="nextech-about-eyebrow">ABOUT NEXTECH</span>
+          <h1>Building Your Digital Future 🚀</h1>
+          <p>Welcome to NexTech, your destination for digital services and creative solutions.</p>
+          <p>We help individuals, startups and businesses bring their ideas to life through professional digital services. Whether you need a website, an online store, a mobile app or creative designs, NexTech makes it easier to explore services and find the right solution for your project.</p>
+        </div>
+      </section>
+
+      <div className="nextech-about-container nextech-about-content">
+        <section className="nextech-about-section">
+          <div className="nextech-about-section-heading">
+            <span className="nextech-about-eyebrow">OUR MISSION</span>
+            <h2>Our Mission</h2>
+          </div>
+          <p>Our mission is to make digital services simple, accessible and clear for everyone. We aim to provide understandable service packages, a smooth ordering experience and helpful customer support.</p>
+        </section>
+
+        <section className="nextech-about-overview">
+          <div className="nextech-about-section-heading">
+            <span className="nextech-about-eyebrow">WHAT WE OFFER</span>
+            <h2>What We Offer</h2>
+          </div>
+          <ul className="nextech-about-service-list">
+            {nextechServices.map((service) => <li key={service}>{service}</li>)}
+          </ul>
+        </section>
+
+        <section className="nextech-about-overview">
+          <div className="nextech-about-section-heading">
+            <span className="nextech-about-eyebrow">WHY NEXTECH</span>
+            <h2>Why Choose NexTech?</h2>
+          </div>
+          <ul className="nextech-about-service-list">
+            {nextechBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}
+          </ul>
+        </section>
+
+        <section className="nextech-about-section">
+          <div className="nextech-about-section-heading">
+            <span className="nextech-about-eyebrow">OUR VISION</span>
+            <h2>Our Vision</h2>
+          </div>
+          <p>We aim to grow NexTech into a trusted digital platform where people can discover services, connect with creative professionals and bring their ideas to life.</p>
+        </section>
+
+        <section className="nextech-about-callout">
+          <span className="nextech-about-eyebrow">LET'S BUILD SOMETHING TOGETHER</span>
+          <h2>Let's Build Something Together!</h2>
+          <p>Your ideas deserve the right digital solutions. Explore our services and take the first step toward your digital future.</p>
+          <Link className="nextech-about-market-link" to="/services">
+            Explore Services <ArrowRight size={16} />
+          </Link>
+          <p className="nextech-about-signoff"><strong>NexTech — Your Digital Future Starts Here.</strong></p>
+        </section>
+      </div>
     </main>
   );
 }

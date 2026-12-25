@@ -13,7 +13,7 @@ import SaleCountdown from "../components/SaleCountdown.jsx";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
 
 const steps = [
-  { number: "01", title: "Explore services", description: "Search the NexTech catalog and find the service that fits your project.", Icon: Search },
+  { number: "01", title: "Explore Services", description: "Search the NexTech catalog and find the service that fits your project.", Icon: Search },
   { number: "02", title: "Choose a package", description: "Compare Basic, Standard and Premium packages for each service.", Icon: Code2 },
   { number: "03", title: "Place an order", description: "Order the package you need and start your project with NexTech.", Icon: BriefcaseBusiness },
 ];
@@ -108,7 +108,7 @@ export default function Home() {
             <button className="market-button market-button-outline" type="button" onClick={() => setSubmittedQuery("")}>Show all services</button>
           </div>
         )}
-        <div className="centered-link"><Link className="market-button market-button-outline" to="/services">Explore all services <ArrowRight size={15} /></Link></div>
+        <div className="centered-link"><Link className="market-button market-button-outline" to="/services">Explore Services <ArrowRight size={15} /></Link></div>
       </section>
 
       <section className="market-section how-section" id="how-it-works">

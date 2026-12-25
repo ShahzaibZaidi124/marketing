@@ -1,57 +1,53 @@
-import { Instagram, Linkedin, Mail } from "lucide-react";
+import { Instagram } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useSiteSettings } from "../context/SiteSettingsContext.jsx";
-import { brandNameWithoutTrailingPeriod } from "../lib/platformSettings.js";
 
 export default function Footer() {
-  const { settings } = useSiteSettings();
-  // Every value already falls back to the shipped default, so the layout below is
-  // identical to before when a setting is empty. The support address falls back to
-  // the contact address so the "Get help" link is never blank.
-  const brandName = brandNameWithoutTrailingPeriod(settings.websiteName);
-  const description = settings.websiteDescription;
-  const contactEmail = settings.contactEmail;
-  const supportEmail = settings.supportEmail || contactEmail;
-
   return (
     <footer className="site-footer">
       <div className="footer-main">
         <div className="footer-brand-block">
-          <Link className="brand" to="/">
-            <span className="brand-mark"><span /></span>
-            <span>{brandName}<span className="brand-period">.</span></span>
+          <Link className="footer-logo" to="/" aria-label="NexTech home">
+            <img src="/images/nextech-logo.png" alt="NexTech" />
           </Link>
-          <p>{description}</p>
+          <p>Digital services to bring your ideas to life.</p>
           <div className="footer-socials">
-            <a href="https://www.instagram.com/" aria-label="Instagram" target="_blank" rel="noreferrer"><Instagram size={16} /></a>
-            <a href="https://www.linkedin.com/" aria-label="LinkedIn" target="_blank" rel="noreferrer"><Linkedin size={16} /></a>
+            <a
+              href="https://www.instagram.com/bwn.fficial/"
+              aria-label="Instagram"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Instagram size={18} />
+            </a>
           </div>
         </div>
+
         <div className="footer-links">
-          <div>
+          <div className="footer-link-group">
             <h4>Discover</h4>
             <Link to="/services">Explore Services</Link>
-            <Link to="/messages">Messages</Link>
-            <Link to="/templates">Website Templates</Link>
-            <Link to="/about">About {brandName}</Link>
-            <Link to="/studio-services">Studio Services</Link>
+            <Link to="/marketplace">Marketplace</Link>
+            <Link to="/about">About NexTech</Link>
           </div>
-          <div>
-            <h4>Get help</h4>
+        </div>
+
+        <div className="footer-support-info">
+          <div className="footer-link-group">
+            <h4>Get Help</h4>
             <Link to="/contact">Contact Us</Link>
-            <Link to="/contact">Help Center</Link>
-            <a href={`mailto:${supportEmail}`}><Mail size={12} /> {supportEmail}</a>
+            <Link to="/messages">Messages</Link>
           </div>
-          <div>
+          <div className="footer-link-group">
             <h4>Information</h4>
-            <a href={`mailto:${contactEmail}?subject=Privacy%20policy%20request`}>Privacy Policy</a>
-            <a href={`mailto:${contactEmail}?subject=Terms%20and%20conditions%20request`}>Terms and Conditions</a>
+            <span className="footer-unavailable" aria-disabled="true">Privacy Policy</span>
+            <span className="footer-unavailable" aria-disabled="true">Terms and Conditions</span>
           </div>
         </div>
       </div>
+
       <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} {brandName}. Connecting ideas with developers.</span>
-        <a href={`mailto:${contactEmail}`}>Have a project? <span>Let’s talk.</span></a>
+        <span>© 2026 NexTech. All rights reserved.</span>
+        <span className="footer-project-cta">Have a project? <Link to="/contact">Let's talk.</Link></span>
       </div>
     </footer>
   );

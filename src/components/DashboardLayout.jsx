@@ -118,7 +118,7 @@ export default function DashboardLayout({
             <div className="dashboard-sale-actions">
               <SaleCountdown variant="compact" />
               <Link className="market-button market-button-primary dashboard-sale-cta" to="/services">
-                Explore services <ArrowRight size={15} />
+                Explore Services <ArrowRight size={15} />
               </Link>
             </div>
           </div>

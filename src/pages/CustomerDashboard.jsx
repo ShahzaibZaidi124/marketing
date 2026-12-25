@@ -1059,7 +1059,7 @@ export default function CustomerDashboard() {
           Save a service from Explore Services or its details page to keep it on this list.
         </EmptyState>
         : <div className="dashboard-service-list">{savedServices.map((service) => <CustomerServiceCard key={service.id} service={service} onRemove={removeSavedService} />)}</div>}
-      <div className="dashboard-panel-footer"><Link to="/services" className="market-button market-button-primary">Explore services <ArrowRight size={15} /></Link></div>
+      <div className="dashboard-panel-footer"><Link to="/services" className="market-button market-button-primary">Explore Services <ArrowRight size={15} /></Link></div>
     </section>
   );
 

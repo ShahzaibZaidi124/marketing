@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import ServiceCard from "../components/ServiceCard.jsx";
+import CatalogFallbackNotice from "../components/CatalogFallbackNotice.jsx";
 import SaleCountdown from "../components/SaleCountdown.jsx";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
 
@@ -18,7 +19,7 @@ const steps = [
 ];
 
 export default function Home() {
-  const { services } = useMarketplace();
+  const { services, usingReferenceCatalog, catalogError } = useMarketplace();
   const [submittedQuery, setSubmittedQuery] = useState("");
 
   const filteredServices = useMemo(() => {
@@ -88,6 +89,7 @@ export default function Home() {
         <div className="featured-heading">
           <div><span className="market-eyebrow">Find your development partner</span><h2>Featured services</h2></div>
         </div>
+        {usingReferenceCatalog && <CatalogFallbackNotice error={catalogError} />}
         {submittedQuery && (
           <div className="search-results-note" aria-live="polite">
             <span>Showing results for <strong>“{submittedQuery}”</strong></span>

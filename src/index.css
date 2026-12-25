@@ -488,6 +488,7 @@ a { color: inherit; text-decoration: none; }
 .category-arrow { flex: 0 0 auto; color: #7688a9; transition: color .2s,transform .2s; }
 .category-card:hover .category-arrow { color: #b8c8ff; transform: translate(2px,-2px); }
 .featured-section { padding-top: 11px; padding-bottom: 94px; scroll-margin-top: 84px; }
+.catalog-fallback-note { margin: 0 0 18px; color: #77869f; font-size: 10px; line-height: 1.65; }
 .featured-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
 .sample-listing-note { padding: 8px 11px; border: 1px solid #8fa4c123; border-radius: 20px; color: #93a2bb; font-size: 9px; white-space: nowrap; }
 .service-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
@@ -2100,6 +2101,7 @@ main [class*="card"], main [class*="panel"] {
 .service-breadcrumb a:hover { color: #2563EB; }
 .service-detail-lists { color: #334155; border-color: #E5E7EB; background: #fff; }
 .service-detail-lists h3 { color: #111827; }
+.service-package-intro, .catalog-fallback-note { color: #475569; }
 .service-included-list li, .service-responsive-note { color: #475569; }
 .service-included-list svg, .service-responsive-note svg { color: #2563EB; }
 .service-tech-list > span { color: #1D4ED8; border-color: #BFDBFE; background: #EFF6FF; }

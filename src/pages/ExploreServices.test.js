@@ -19,7 +19,7 @@ const exploreSource = readFileSync(join(here, "ExploreServices.jsx"), "utf8");
 const dataSource = readFileSync(join(here, "..", "data", "services.js"), "utf8");
 
 test("the services come from the live DB-driven catalog, not a module constant", () => {
-  assert.match(exploreSource, /const \{ services \} = useMarketplace\(\)/);
+  assert.match(exploreSource, /const \{ services, usingReferenceCatalog, catalogError \} = useMarketplace\(\)/);
   assert.match(
     exploreSource,
     /import \{ useMarketplace \} from "\.\.\/context\/MarketplaceContext\.jsx"/,

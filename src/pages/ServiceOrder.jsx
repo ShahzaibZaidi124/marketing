@@ -40,9 +40,13 @@ export default function ServiceOrder() {
   const submittingRef = useRef(false);
 
   useEffect(() => {
+    if (authLoading) return undefined;
+
     let active = true;
     setCatalogLoading(true);
     setCatalogError("");
+    setCatalogService(null);
+    setPackageId(searchParams.get("package") || "");
     getOrderableService(id)
       .then((loadedService) => {
         if (!active) return;
@@ -61,9 +65,11 @@ export default function ServiceOrder() {
     return () => {
       active = false;
     };
-  }, [id, searchParams, catalogAttempt]);
+  }, [authLoading, id, searchParams, catalogAttempt, user]);
 
   const selectedPackage = catalogService?.packages.find((item) => item.id === packageId) || null;
+  const referencePackage = servicePreview?.packages.find((item) => item.id === packageId) || null;
+  const packagePreview = selectedPackage || referencePackage;
   const actualPrice = selectedPackage?.price ?? catalogService?.base_price;
   const actualCurrency = selectedPackage?.currency || catalogService?.currency || "PKR";
   const displayName = catalogService?.name || servicePreview?.title || "Service";
@@ -148,18 +154,20 @@ export default function ServiceOrder() {
           <section className="service-order-card service-order-listing">
             <div className="service-order-card-heading">
               <span className="service-order-step"><ShoppingBag size={16} /></span>
-              <div><h2>Order summary</h2><p>Verified from the published service catalog</p></div>
+              <div><h2>Order summary</h2><p>{catalogService ? "Verified from the published service catalog" : "Package selection pending live verification"}</p></div>
             </div>
             <div className="service-order-listing-content">
               <img src="/images/nextech-icon.png" alt="" />
               <div className="service-order-listing-copy">
-                <span>{catalogService ? "Available service" : "Service"}</span>
+                <span>{catalogService ? "Available service" : "Reference service"}</span>
                 <h3>{displayName}</h3>
-                <p>{selectedPackage?.name || "Standard service"}{selectedPackage ? " package" : ""}</p>
+                <p>{packagePreview?.name || "Standard service"}{packagePreview ? " package" : ""}</p>
               </div>
               <strong className="service-order-listing-price">{catalogLoading ? "Loading…" : formattedPrice}</strong>
             </div>
-            {selectedPackage?.description && <p className="service-order-project">{selectedPackage.description}</p>}
+            {(selectedPackage?.description || referencePackage?.summary) && (
+              <p className="service-order-project">{selectedPackage?.description || referencePackage.summary}</p>
+            )}
             {catalogLoading && <p className="service-order-catalog-message" role="status">Checking current service availability…</p>}
             {!catalogLoading && !catalogError && !catalogService && (
               <p className="service-order-catalog-message" role="status">
@@ -269,16 +277,16 @@ export default function ServiceOrder() {
             <div className="service-order-review-title"><FileText size={16} /><h2>Order review</h2></div>
             <div className="service-order-review-service">
               <img src="/images/nextech-icon.png" alt="" />
-              <div><span>{catalogService ? "Published service" : "Unavailable"}</span><strong>{displayName}</strong></div>
+              <div><span>{catalogService ? "Published service" : "Reference service"}</span><strong>{displayName}</strong></div>
             </div>
             <dl className="service-order-review-list">
-              <div className="service-order-review-row"><dt>Package</dt><dd>{selectedPackage?.name || "No package selected"}</dd></div>
+              <div className="service-order-review-row"><dt>Package</dt><dd>{packagePreview?.name || "No package selected"}</dd></div>
               <div className="service-order-review-row"><dt>Price</dt><dd>{formattedPrice}</dd></div>
               <div className="service-order-review-row"><dt>Project</dt><dd>{form.projectName.trim() || "Not provided"}</dd></div>
               <div className="service-order-review-row"><dt>Description</dt><dd>{form.orderDescription.trim() || "Not provided"}</dd></div>
             </dl>
-            {selectedPackage?.description && (
-              <div className="service-order-review-demo"><Clock3 size={14} /><span>{selectedPackage.description}</span></div>
+            {(selectedPackage?.description || referencePackage?.summary) && (
+              <div className="service-order-review-demo"><Clock3 size={14} /><span>{selectedPackage?.description || referencePackage.summary}</span></div>
             )}
           </div>
         </aside>

@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useAuth } from "./AuthContext.jsx";
 import { getCatalogServices, getCatalogServicesErrorMessage } from "../lib/serviceCatalogDisplay.js";
+import { serviceDetailsByCategory, serviceListings } from "../data/services.js";
 
 // NexTech — marketplace state shared across the customer-facing pages.
 //
@@ -13,11 +15,16 @@ import { getCatalogServices, getCatalogServicesErrorMessage } from "../lib/servi
 // and are joined to the live catalog by id.
 
 const MarketplaceContext = createContext(null);
+const referenceServices = serviceListings.map((service) => ({
+  ...service,
+  details: serviceDetailsByCategory[service.id],
+}));
 
 export function MarketplaceProvider({ children }) {
   const [services, setServices] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
+  const [usingReferenceCatalog, setUsingReferenceCatalog] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [savedServiceIds, setSavedServiceIds] = useState([]);
   const [recentlyViewedServiceIds, setRecentlyViewedServiceIds] = useState([]);
@@ -30,8 +37,11 @@ export function MarketplaceProvider({ children }) {
     description: "",
     interests: "",
   });
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
+    if (authLoading) return undefined;
+
     let active = true;
     setCatalogLoading(true);
     setCatalogError("");
@@ -39,12 +49,18 @@ export function MarketplaceProvider({ children }) {
     getCatalogServices()
       .then((data) => {
         if (!active) return;
-        setServices(data);
-        setCatalogError("");
+        const useReference = !user && data.length === 0;
+        setServices(useReference ? referenceServices : data);
+        setUsingReferenceCatalog(useReference);
+        setCatalogError(useReference
+          ? "No public service catalog data was returned."
+          : "");
       })
       .catch((error) => {
         if (!active) return;
-        setServices([]);
+        const useReference = !user;
+        setServices(useReference ? referenceServices : []);
+        setUsingReferenceCatalog(useReference);
         setCatalogError(getCatalogServicesErrorMessage(error));
       })
       .finally(() => {
@@ -52,7 +68,7 @@ export function MarketplaceProvider({ children }) {
       });
 
     return () => { active = false; };
-  }, [catalogAttempt]);
+  }, [authLoading, catalogAttempt, user]);
 
   const reloadCatalog = useCallback(() => setCatalogAttempt((current) => current + 1), []);
   const getService = useCallback((id) => services.find((service) => service.id === id), [services]);
@@ -78,6 +94,7 @@ export function MarketplaceProvider({ children }) {
     services,
     catalogLoading,
     catalogError,
+    usingReferenceCatalog,
     reloadCatalog,
     getService,
     savedServiceIds,
@@ -91,6 +108,7 @@ export function MarketplaceProvider({ children }) {
     services,
     catalogLoading,
     catalogError,
+    usingReferenceCatalog,
     reloadCatalog,
     getService,
     savedServiceIds,

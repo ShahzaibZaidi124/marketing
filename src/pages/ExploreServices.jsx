@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, ListFilter, Search, X } from "lucide-react";
 import MarketplaceServiceCard from "../components/MarketplaceServiceCard.jsx";
+import CatalogFallbackNotice from "../components/CatalogFallbackNotice.jsx";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
 
 const sortOptions = [
@@ -18,7 +19,7 @@ const deliveryOptions = [
 ];
 
 export default function ExploreServices() {
-  const { services } = useMarketplace();
+  const { services, usingReferenceCatalog, catalogError } = useMarketplace();
   const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [minPrice, setMinPrice] = useState("");
@@ -113,6 +114,7 @@ export default function ExploreServices() {
             <label className="sort-control"><span>Sort by</span><select aria-label="Sort services" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>{sortOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
           </div>
 
+          {usingReferenceCatalog && <CatalogFallbackNotice error={catalogError} />}
           {filteredServices.length > 0 ? (
             <div className="browse-service-grid">
               {filteredServices.map((service) => <MarketplaceServiceCard service={service} key={service.id} />)}

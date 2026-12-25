@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import ReportForm from "../components/ReportForm.jsx";
+import CatalogFallbackNotice from "../components/CatalogFallbackNotice.jsx";
 import { serviceDetailsByCategory, servicePackages } from "../data/services.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
@@ -100,7 +101,7 @@ function PricingPackage({ packageOption, selected, onSelect, serviceId }) {
 export default function ServiceDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
-  const { services, savedServiceIds, toggleSavedService, recordRecentlyViewed } = useMarketplace();
+  const { services, savedServiceIds, toggleSavedService, recordRecentlyViewed, usingReferenceCatalog, catalogError } = useMarketplace();
   const packageParam = searchParams.get("package");
   const service = services.find((item) => item.id === id);
   const details = service?.details || (service ? serviceDetailsByCategory[service.categoryId] : undefined);
@@ -188,6 +189,7 @@ export default function ServiceDetails() {
         onSelectImage={setSelectedImage}
       />
 
+      {usingReferenceCatalog && <CatalogFallbackNotice error={catalogError} />}
       <p className="service-package-intro">Compare the Basic, Standard and Premium packages on the service page, then order the one that fits your project.</p>
       <section className="service-detail-section service-pricing-section" id="packages">
         <div className="service-detail-section-heading">

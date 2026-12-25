@@ -1,7 +1,8 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import SaleCountdown from "./SaleCountdown.jsx";
 
 function NavigationItem({ item, activeSection, onSelect, onLogout, signingOut }) {
   const className = `dashboard-nav-item${item.key === activeSection ? " active" : ""}`;
@@ -82,21 +83,54 @@ export default function DashboardLayout({
   return (
     <main className="market-section dashboard-page">
       <header className="dashboard-page-heading">
-        <div>
-          <span className="market-eyebrow">{role} WORKSPACE · PREVIEW</span>
-          <h1>{activeSection === "overview" ? `Welcome, ${displayName}.` : activeSection === "order-details" ? "Order Details" : navigation.find((item) => item.key === activeSection)?.label || "Dashboard"}</h1>
-          <p>{user ? "Your NexTech account is signed in; marketplace activity here is a preview." : "This dashboard is a local preview. Sign in to use your Supabase account."}</p>
+        <div className="dashboard-heading-top">
+          <div>
+            <div className="dashboard-heading-brand">
+              <img className="dashboard-brand-logo" src="/images/nextech-logo.png" alt="NexTech" />
+              <div className="dashboard-brand-copy">
+                <span className="dashboard-brand-name">NexTech</span>
+                <span className="dashboard-brand-tagline">Your Digital Services Marketplace</span>
+              </div>
+            </div>
+            <h1>{activeSection === "overview" ? `Welcome, ${displayName}.` : activeSection === "order-details" ? "Order Details" : navigation.find((item) => item.key === activeSection)?.label || "Dashboard"}</h1>
+            <p>{user ? "Your NexTech account is signed in; marketplace activity here is a preview." : "This dashboard is a local preview. Sign in to use your Supabase account."}</p>
+          </div>
+          <div className="dashboard-heading-profile">
+            {displayAvatar ? <img src={displayAvatar} alt="" /> : <span aria-hidden="true">{initials || "TS"}</span>}
+            <div><strong>{displayName}</strong><small>{role} {user ? "account" : "preview"}</small></div>
+          </div>
         </div>
-        <div className="dashboard-heading-profile">
-          {displayAvatar ? <img src={displayAvatar} alt="" /> : <span aria-hidden="true">{initials || "TS"}</span>}
-          <div><strong>{displayName}</strong><small>{role} {user ? "account" : "preview"}</small></div>
-        </div>
+
+        <section className="dashboard-sale-strip" aria-label="NexTech New Year 2027 sale">
+          <img
+            className="dashboard-sale-banner"
+            src="/images/nextech-new-year-sale.png"
+            alt="NexTech New Year Sale 2027 — 20% OFF"
+          />
+          <div className="dashboard-sale-content">
+            <div className="dashboard-sale-copy">
+              <p className="dashboard-sale-sub">Get 20% off eligible digital services!</p>
+              <p className="dashboard-sale-dates">
+                <span>Sale starts: 27 December 2026, 8:00 PM PKT.</span>
+                <span>Sale ends: 2 January 2027, 11:59 PM PKT.</span>
+              </p>
+            </div>
+            <div className="dashboard-sale-actions">
+              <SaleCountdown variant="compact" />
+              <Link className="market-button market-button-primary dashboard-sale-cta" to="/services">
+                Explore services <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        </section>
       </header>
 
-      <div className="dashboard-demo-banner" role="note">
-        <strong>{user ? "Supabase account active" : "Marketplace preview"}</strong>
-        <span>{user ? "Your login and profile are managed by Supabase. Orders are read from your account when the orders migration is installed; checkout does not yet create orders." : "Sign in to load your Supabase profile and private order history. Checkout does not yet create orders."}</span>
-      </div>
+      {!user && (
+        <div className="dashboard-demo-banner" role="note">
+          <strong>Marketplace preview</strong>
+          <span>Sign in to load your Supabase profile and private order history. Checkout does not yet create orders.</span>
+        </div>
+      )}
 
       <div className="dashboard-layout">
         <aside className="dashboard-sidebar" aria-label={`${role} dashboard navigation`}>
@@ -117,7 +151,7 @@ export default function DashboardLayout({
             ))}
           </nav>
           {signOutError && <p className="dashboard-signout-error" role="alert">{signOutError}</p>}
-          <p className="dashboard-sidebar-note">{user ? `Signed in as ${user.email || displayName}. Log out to end your Supabase session.` : "No Supabase session is active."}</p>
+          {!user && <p className="dashboard-sidebar-note">No Supabase session is active.</p>}
         </aside>
         <section className="dashboard-main" aria-live="polite">
           {children}

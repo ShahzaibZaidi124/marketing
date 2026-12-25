@@ -85,7 +85,7 @@ test("Platform Settings loads and saves through the owner-only management RPCs",
 
   // The save no longer stops in browser memory: it calls the server and re-reads
   // the row the server returns.
-  const saveSettings = sliceBetween(dashboardSource, "const saveSettings = async (event) => {", "const unavailableSections");
+  const saveSettings = sliceBetween(dashboardSource, "const saveSettings = async (event) => {", "return (\n    <main className=\"admin-shell\">");
   assert.match(saveSettings, /updatePlatformSettings\(values\)/);
   assert.match(saveSettings, /getSavePlatformSettingsErrorMessage\(error\)/);
   assert.match(saveSettings, /setNotice\("Platform settings saved\./);

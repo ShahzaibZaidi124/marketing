@@ -5,7 +5,7 @@ export async function getOrderableService(serviceId) {
   const supabase = getSupabaseClient();
   const { data: service, error: serviceError } = await supabase
     .from("services")
-    .select("id, name, description, base_price, currency")
+    .select("id, name, description, base_price, currency, billing_period")
     .eq("id", serviceId)
     .eq("is_active", true)
     .maybeSingle();
@@ -15,17 +15,17 @@ export async function getOrderableService(serviceId) {
 
   const { data: packages, error: packagesError } = await supabase
     .from("service_packages")
-    .select("id, name, description, price, currency")
+    .select("id, name, description, price, currency, billing_period, delivery_days, revisions, support_level, features")
     .eq("service_id", serviceId)
     .eq("is_active", true)
-    .order("name", { ascending: true });
+    .order("sort_order", { ascending: true });
 
   if (packagesError) throw packagesError;
   return { ...service, packages: Array.isArray(packages) ? packages : [] };
 }
 
 export function getCatalogLoadErrorMessage(error) {
-  if (error?.code === "PGRST205" || error?.code === "42P01") {
+  if (["PGRST205", "42P01", "42703", "PGRST204"].includes(error?.code ?? "")) {
     return "The service catalog is not set up yet. Apply its migration and add real services and packages before accepting orders.";
   }
   if (typeof error?.message === "string" && error.message) return error.message;

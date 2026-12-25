@@ -90,7 +90,7 @@ export default function VerifyEmail() {
     try {
       // verifyOtp stores the authenticated session, so the account is confirmed and
       // signed in at this point. New accounts are customers, so the flow continues to
-      // the customer dashboard - no seller capability is granted during verification.
+      // the customer dashboard.
       await verifySignupOtp({ email: normalizedEmail, token: code });
       navigate(destination, { replace: true });
     } catch (error) {
@@ -208,9 +208,9 @@ export default function VerifyEmail() {
           </button>
         </form>
         <div className="seller-login-actions">
-          <Link className="market-button market-button-outline" to="/seller/login">Back to log in</Link>
+          <Link className="market-button market-button-outline" to="/login">Back to log in</Link>
         </div>
-        <p className="seller-form-footer">Already confirmed? <Link to="/seller/login">Log in</Link> · <Link to="/forgot-password">Forgot password</Link></p>
+        <p className="seller-form-footer">Already confirmed? <Link to="/login">Log in</Link> · <Link to="/forgot-password">Forgot password</Link></p>
       </div>
     </main>
   );

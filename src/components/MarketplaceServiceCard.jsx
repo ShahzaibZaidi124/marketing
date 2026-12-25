@@ -4,20 +4,19 @@ import { useMarketplace } from "../context/MarketplaceContext.jsx";
 
 export default function MarketplaceServiceCard({ service }) {
   const { savedServiceIds, toggleSavedService } = useMarketplace();
-  const isSellerService = Boolean(service.ownerUsername);
   const isSaved = savedServiceIds.includes(service.id);
 
   return (
     <article className="browse-service-card">
       <Link className="browse-service-preview" to={`/services/${service.id}`} aria-label={`View ${service.title}`}>
-        <img src={service.image} alt={`${isSellerService ? "Website preview" : "Sample website preview"} for ${service.category}`} loading="lazy" />
-        <span className="browse-sample-badge">{isSellerService ? "SELLER PREVIEW" : "SAMPLE LISTING"}</span>
+        <img src={service.image} alt={`NexTech preview for ${service.category}`} loading="lazy" />
+        <span className="browse-sample-badge">NEXTECH SERVICE</span>
         <span className="browse-category-badge">{service.category}</span>
       </Link>
       <div className="browse-service-content">
         <div className="browse-seller">
-          <img src={service.sellerImage} alt="" loading="lazy" />
-          <span><small>{isSellerService ? "Seller preview" : "Sample seller"}</small><strong>{service.seller}</strong></span>
+          <img src="/images/nextech-icon.png" alt="" loading="lazy" />
+          <span><small>Offered by</small><strong>{service.seller}</strong></span>
         </div>
         <h2><Link to={`/services/${service.id}`}>{service.title}</Link></h2>
         <p>{service.description}</p>

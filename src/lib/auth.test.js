@@ -37,8 +37,8 @@ import {
   signInRateLimitMessage,
 } from "./auth.js";
 
-const sellerPagesSource = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "SellerPages.jsx"),
+const customerAuthPagesSource = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "CustomerAuthPages.jsx"),
   "utf8",
 );
 const authCallbackSource = readFileSync(
@@ -63,10 +63,6 @@ const forgotPasswordSource = readFileSync(
 );
 const customerDashboardSource = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "CustomerDashboard.jsx"),
-  "utf8",
-);
-const routeGuardsSource = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "..", "components", "RouteGuards.jsx"),
   "utf8",
 );
 
@@ -223,49 +219,27 @@ test("treats only confirmed users as verified so unverified signups stay locked 
   assert.equal(isEmailVerified({ confirmed_at: "2026-01-01T00:00:00Z" }), true);
 });
 
-test("the new-signup path never writes the profile and hands off before confirmation", () => {
-  const submitStart = sellerPagesSource.indexOf("const submitRegistration = async");
-  const setupStart = sellerPagesSource.indexOf("export function SellerProfileSetup");
-  assert.notEqual(submitStart, -1);
-  assert.notEqual(setupStart, -1);
-  const submitSource = sellerPagesSource.slice(submitStart, setupStart);
-
-  const signupStart = submitSource.indexOf("const signup = await signUpWithEmail");
-  assert.notEqual(signupStart, -1);
-  const signupBranch = submitSource.slice(signupStart);
+test("the new-signup path never writes the profile and hands off to verification", () => {
+  const registerStart = customerAuthPagesSource.indexOf("export function CustomerRegister");
+  assert.notEqual(registerStart, -1);
+  const registerSource = customerAuthPagesSource.slice(registerStart);
 
   // The database trigger owns the profile, so the signup path must never write it -
   // that write is what could clobber the trigger-assigned username.
-  assert.doesNotMatch(signupBranch, /saveUserProfile/);
-  // Confirm email is ON: the hand-off to the verification screen must happen before any
-  // profile read, because there is no authenticated session yet (RLS needs auth.uid() = id).
-  assert.match(signupBranch, /if \(!signup\.session\)/);
-  assert.match(signupBranch, /next=%2Fcustomer%2Fdashboard/);
-  assert.doesNotMatch(signupBranch, /getUserProfile\(signup\.user\.id\)/);
+  assert.doesNotMatch(registerSource, /saveUserProfile/);
+  // Confirm email is ON: the account is handed to /verify-email before any profile read,
+  // because there is no authenticated session yet (RLS needs auth.uid() = id).
+  assert.match(registerSource, /await signUpWithEmail\(\{/);
+  assert.match(registerSource, /navigate\("\/verify-email", \{ replace: true, state: \{ email: normalizedEmail, next: "\/customer\/dashboard" \} \}\)/);
+  assert.doesNotMatch(registerSource, /getUserProfile\(/);
 });
 
-test("existing-user seller profile editing still writes the profile", () => {
-  const submitStart = sellerPagesSource.indexOf("const submitRegistration = async");
-  const setupStart = sellerPagesSource.indexOf("export function SellerProfileSetup");
-  assert.notEqual(submitStart, -1);
-  assert.notEqual(setupStart, -1);
-  const submitSource = sellerPagesSource.slice(submitStart, setupStart);
-
-  // The signed-in "Become a Seller" branch keeps the profile-write path; it ends where the
-  // new-account signup block begins.
-  const userBranchStart = submitSource.indexOf("if (user) {");
-  const userBranchEnd = submitSource.indexOf("const signup = await signUpWithEmail");
-  assert.notEqual(userBranchStart, -1);
-  assert.notEqual(userBranchEnd, -1);
-  assert.ok(userBranchStart < userBranchEnd);
-  const userBranch = submitSource.slice(userBranchStart, userBranchEnd);
-  assert.match(userBranch, /saveUserProfile/);
-  assert.match(userBranch, /updateUserMetadata/);
-});
-
-test("neither the verification screen nor the confirmation callback grants seller access", () => {
-  // Registration is customer-first: a new account is a customer, so neither path opts the
-  // account into selling. Only the signed-in seller opt-in grants the capability.
+test("no auth screen writes the profile or grants a protected capability", () => {
+  // The former "Become a Seller" profile-write and capability-grant paths went away with
+  // the seller flow, so registration, login and verification only read authentication.
+  assert.doesNotMatch(customerAuthPagesSource, /saveUserProfile/);
+  assert.doesNotMatch(customerAuthPagesSource, /updateUserMetadata/);
+  assert.doesNotMatch(customerAuthPagesSource, /grantSellerAccess/);
   assert.doesNotMatch(verifyEmailSource, /grantSellerAccess/);
   assert.doesNotMatch(authCallbackSource, /grantSellerAccess/);
 });
@@ -278,63 +252,18 @@ test("the client never sends or writes the protected profile role", () => {
   assert.doesNotMatch(authLibSource, /role\s*\|\|\s*["']customer["']/);
 });
 
-test("the seller flows enable access through the capability, never the role column", () => {
-  assert.doesNotMatch(sellerPagesSource, /role:\s*["']seller["']/);
-  // The dashboard no longer gatekeeps on the (now always-customer) role column.
-  assert.doesNotMatch(sellerPagesSource, /profile\.role !== ["']seller["']/);
-  // Seller capability is taken later, through the server-side grant on the signed-in opt-in.
-  assert.match(sellerPagesSource, /grantSellerAccess\(\)/);
+test("the seller routes are gone and customer login and register are routed", () => {
+  assert.doesNotMatch(appSource, /\/seller/);
+  assert.doesNotMatch(appSource, /RequireSeller|SellerPages|SellerLogin|SellerRegistration|SellerIntro/);
+  assert.match(appSource, /import \{ CustomerLogin, CustomerRegister \} from "\.\/pages\/CustomerAuthPages\.jsx"/);
+  assert.match(appSource, /<Route path="\/login" element=\{<CustomerLogin \/>\}/);
+  assert.match(appSource, /<Route path="\/register" element=\{<CustomerRegister \/>\}/);
 });
 
-test("seller access is enabled only by the signed-in opt-in, never at signup or verification", () => {
-  // Registration is customer-first: a new account is a customer and the capability is not
-  // granted at signup, on the verification screen or on the confirmation callback.
-  assert.doesNotMatch(verifyEmailSource, /grantSellerAccess/);
-  assert.doesNotMatch(authCallbackSource, /grantSellerAccess/);
-  // Selling is an optional upgrade, so only the signed-in "Become a Seller" branch grants it.
-  const submitSource = sellerPagesSource.slice(
-    sellerPagesSource.indexOf("const submitRegistration = async"),
-    sellerPagesSource.indexOf("export function SellerProfileSetup"),
-  );
-  const userBranchStart = submitSource.indexOf("if (user) {");
-  const userBranchEnd = submitSource.indexOf("const signup = await signUpWithEmail");
-  assert.notEqual(userBranchStart, -1);
-  assert.notEqual(userBranchEnd, -1);
-  assert.ok(userBranchStart < userBranchEnd);
-  const userBranch = submitSource.slice(userBranchStart, userBranchEnd);
-  assert.match(userBranch, /await grantSellerAccess\(\)/);
-  // A brand-new signup must not opt in on the same submission.
-  const newAccountSource = submitSource.slice(userBranchEnd);
-  assert.doesNotMatch(newAccountSource, /grantSellerAccess/);
-  // Profile setup is optional, so the editor must never be the gate that grants access.
-  const setupSource = sellerPagesSource.slice(sellerPagesSource.indexOf("export function SellerProfileSetup"));
-  assert.doesNotMatch(setupSource, /grantSellerAccess/);
-});
-
-test("the seller workspace routes are gated by RequireSeller", () => {
-  assert.match(appSource, /<Route path="\/seller\/dashboard" element=\{<RequireSeller>/);
-  assert.match(appSource, /<Route path="\/seller\/services\/new" element=\{<RequireSeller>/);
-  assert.match(appSource, /<Route path="\/seller\/services\/:id\/edit" element=\{<RequireSeller>/);
-  // The public seller pages stay outside the guard.
-  assert.match(appSource, /<Route path="\/seller" element=\{<SellerIntro \/>\}/);
-  assert.match(appSource, /<Route path="\/seller\/register" element=\{<SellerRegistration \/>\}/);
-  assert.match(appSource, /<Route path="\/seller\/login" element=\{<SellerLogin \/>\}/);
-});
-
-test("the customer dashboard offers selling as an optional upgrade", () => {
-  // Selling stays available, but only as a clear opt-in from the dashboard that leads into
-  // the existing seller flow - never a gate on the customer's own features.
-  assert.match(customerDashboardSource, /to="\/seller"[\s\S]*?<strong>Become a Seller<\/strong>/);
-});
-
-test("opening a seller URL as a customer offers the opt-in, not a refusal", () => {
-  const guardBody = routeGuardsSource.slice(routeGuardsSource.indexOf("export function RequireSeller"));
-  // The old "Seller access required" refusal must be gone.
-  assert.doesNotMatch(guardBody, /Seller access required/);
-  // The denied state points at the seller opt-in and back to the customer dashboard.
-  assert.match(guardBody, /Become a Seller to open this workspace/);
-  assert.match(guardBody, /to="\/seller"/);
-  assert.match(guardBody, /to="\/customer\/dashboard"/);
+test("the customer dashboard keeps Explore Services and drops the seller opt-in", () => {
+  assert.match(customerDashboardSource, /to="\/services"[\s\S]*?<strong>Explore Services<\/strong>/);
+  assert.doesNotMatch(customerDashboardSource, /Become a Seller/);
+  assert.doesNotMatch(customerDashboardSource, /to="\/seller"/);
 });
 
 test("validates a 6-digit verification code and keeps leading zeros", () => {
@@ -387,9 +316,8 @@ test("a new customer signup lands on the customer dashboard after verification",
   // The signing-up customer is sent to /verify-email with next=/customer/dashboard, so the
   // verified session lands on the customer dashboard - never a seller page or a mandatory
   // profile setup step.
-  assert.match(sellerPagesSource, /next=%2Fcustomer%2Fdashboard/);
-  assert.doesNotMatch(sellerPagesSource, /next=%2Fseller%2Fdashboard/);
-  assert.doesNotMatch(sellerPagesSource, /next=%2Fseller%2Fprofile/);
+  assert.match(customerAuthPagesSource, /next: "\/customer\/dashboard"/);
+  assert.doesNotMatch(customerAuthPagesSource, /\/seller/);
   // The verification screen defaults the destination to the customer dashboard.
   assert.match(verifyEmailSource, /\|\|\s*"\/customer\/dashboard"/);
 });
@@ -414,9 +342,12 @@ test("maps login failures to a generic message, never a distinct unverified stat
 });
 
 test("the login form accepts an email or a username and never fabricates an email", () => {
-  const loginSource = sellerPagesSource.slice(sellerPagesSource.indexOf("export function SellerLogin"));
+  const loginSource = customerAuthPagesSource.slice(
+    customerAuthPagesSource.indexOf("export function CustomerLogin"),
+    customerAuthPagesSource.indexOf("export function CustomerRegister"),
+  );
   assert.notEqual(loginSource.length, 0);
-  assert.match(loginSource, /signInWithIdentifier\(\{ identifier, password \}\)/);
+  assert.match(loginSource, /signInWithIdentifier\(\{ identifier: trimmedIdentifier, password \}\)/);
   assert.doesNotMatch(loginSource, /signInWithEmail\(/);
   assert.match(loginSource, /autoComplete="username"/);
   // An unverified account is never singled out, so there is no verification shortcut to

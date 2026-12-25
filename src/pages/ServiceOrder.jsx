@@ -26,8 +26,8 @@ export default function ServiceOrder() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { allServices } = useMarketplace();
-  const servicePreview = allServices.find((item) => item.id === id);
+  const { services } = useMarketplace();
+  const servicePreview = services.find((item) => item.id === id);
   const [catalogService, setCatalogService] = useState(null);
   const [packageId, setPackageId] = useState(searchParams.get("package") || "");
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -151,9 +151,9 @@ export default function ServiceOrder() {
               <div><h2>Order summary</h2><p>Verified from the published service catalog</p></div>
             </div>
             <div className="service-order-listing-content">
-              {servicePreview.sellerImage && <img src={servicePreview.sellerImage} alt="" />}
+              <img src="/images/nextech-icon.png" alt="" />
               <div className="service-order-listing-copy">
-                <span>{catalogService ? "Available service" : "Preview listing"}</span>
+                <span>{catalogService ? "Available service" : "Service"}</span>
                 <h3>{displayName}</h3>
                 <p>{selectedPackage?.name || "Standard service"}{selectedPackage ? " package" : ""}</p>
               </div>
@@ -163,7 +163,7 @@ export default function ServiceOrder() {
             {catalogLoading && <p className="service-order-catalog-message" role="status">Checking current service availability…</p>}
             {!catalogLoading && !catalogError && !catalogService && (
               <p className="service-order-catalog-message" role="status">
-                This preview listing has not been added to the orderable catalog. No order can be placed for it yet.
+                This service is not available to order right now. Please try again later.
               </p>
             )}
             {catalogError && (
@@ -268,8 +268,8 @@ export default function ServiceOrder() {
           <div className="service-order-review-card">
             <div className="service-order-review-title"><FileText size={16} /><h2>Order review</h2></div>
             <div className="service-order-review-service">
-              {servicePreview.sellerImage && <img src={servicePreview.sellerImage} alt="" />}
-              <div><span>{catalogService ? "Published service" : "Preview only"}</span><strong>{displayName}</strong></div>
+              <img src="/images/nextech-icon.png" alt="" />
+              <div><span>{catalogService ? "Published service" : "Unavailable"}</span><strong>{displayName}</strong></div>
             </div>
             <dl className="service-order-review-list">
               <div className="service-order-review-row"><dt>Package</dt><dd>{selectedPackage?.name || "No package selected"}</dd></div>

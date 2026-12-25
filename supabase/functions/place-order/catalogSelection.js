@@ -8,6 +8,12 @@ function validCurrency(value) {
   return typeof value === "string" && /^[A-Z]{3}$/.test(value);
 }
 
+// Anything other than the reviewed 'monthly' is treated as 'one_time', matching
+// the catalog CHECK constraint and the Edge Function's order snapshot.
+function normalizePeriod(value) {
+  return value === "monthly" ? "monthly" : "one_time";
+}
+
 export function resolveOrderCatalogSelection({
   service,
   packageId,
@@ -27,6 +33,9 @@ export function resolveOrderCatalogSelection({
       || servicePackage.is_active !== true
       || servicePackage.service_id !== service.id) {
       return { value: null, status: 404, error: "This package is not available for the selected service." };
+    }
+    if (normalizePeriod(servicePackage.billing_period) !== normalizePeriod(service.billing_period)) {
+      return { value: null, status: 409, error: "The selected package's billing period does not match its service." };
     }
     packageName = servicePackage.name;
     selectedPrice = servicePackage.price;

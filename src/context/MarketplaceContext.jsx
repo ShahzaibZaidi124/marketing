@@ -1,10 +1,24 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { serviceListings } from "../data/services.js";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { getCatalogServices, getCatalogServicesErrorMessage } from "../lib/serviceCatalogDisplay.js";
+
+// NexTech — marketplace state shared across the customer-facing pages.
+//
+// The service catalog is database-driven (B1): the same public.services /
+// public.service_packages rows customers order against are what the browse,
+// detail and dashboard screens render. There are no seller-created listings and
+// no per-browser "published" services any more — every listing is an official
+// NexTech service maintained by the Owner/Admin in the dashboard.
+//
+// The shortlist and recently-viewed lists stay client-side (per browser session)
+// and are joined to the live catalog by id.
 
 const MarketplaceContext = createContext(null);
 
 export function MarketplaceProvider({ children }) {
-  const [sellerServices, setSellerServices] = useState([]);
+  const [services, setServices] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [savedServiceIds, setSavedServiceIds] = useState([]);
   const [recentlyViewedServiceIds, setRecentlyViewedServiceIds] = useState([]);
   const [customerProfile, setCustomerProfile] = useState({
@@ -16,20 +30,33 @@ export function MarketplaceProvider({ children }) {
     description: "",
     interests: "",
   });
-  const publishedServices = useMemo(
-    () => sellerServices.filter((service) => service.status === "published"),
-    [sellerServices],
-  );
-  const allServices = useMemo(
-    () => [...serviceListings, ...publishedServices],
-    [publishedServices],
-  );
 
-  const getOwnedServices = (username) => sellerServices.filter((service) => service.ownerUsername === username);
-  const getOwnedService = (id, username) => sellerServices.find(
-    (service) => service.id === id && service.ownerUsername === username,
-  );
-  const getService = (id) => allServices.find((service) => service.id === id);
+  useEffect(() => {
+    let active = true;
+    setCatalogLoading(true);
+    setCatalogError("");
+
+    getCatalogServices()
+      .then((data) => {
+        if (!active) return;
+        setServices(data);
+        setCatalogError("");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setServices([]);
+        setCatalogError(getCatalogServicesErrorMessage(error));
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [catalogAttempt]);
+
+  const reloadCatalog = useCallback(() => setCatalogAttempt((current) => current + 1), []);
+  const getService = useCallback((id) => services.find((service) => service.id === id), [services]);
+
   const toggleSavedService = useCallback((id) => {
     if (!id) return;
     setSavedServiceIds((current) => current.includes(id)
@@ -47,35 +74,11 @@ export function MarketplaceProvider({ children }) {
     setCustomerProfile((current) => ({ ...current, ...profile }));
   }, []);
 
-  const saveSellerService = (service, username) => {
-    if (!service.id || !username || service.ownerUsername !== username) return false;
-    const existing = sellerServices.find((item) => item.id === service.id);
-    if (existing && existing.ownerUsername !== username) return false;
-
-    setSellerServices((current) => {
-      const currentIndex = current.findIndex((item) => item.id === service.id);
-      if (currentIndex >= 0 && current[currentIndex].ownerUsername !== username) return current;
-      if (currentIndex < 0) return [...current, service];
-      return current.map((item, index) => index === currentIndex ? service : item);
-    });
-    return true;
-  };
-
-  const deleteSellerService = (id, username) => {
-    const service = sellerServices.find((item) => item.id === id);
-    if (!service || service.ownerUsername !== username) return false;
-    setSellerServices((current) => current.filter(
-      (item) => item.id !== id || item.ownerUsername !== username,
-    ));
-    return true;
-  };
-
-  const value = {
-    allServices,
-    publishedServices,
-    sellerServices,
-    getOwnedService,
-    getOwnedServices,
+  const value = useMemo(() => ({
+    services,
+    catalogLoading,
+    catalogError,
+    reloadCatalog,
     getService,
     savedServiceIds,
     toggleSavedService,
@@ -84,9 +87,20 @@ export function MarketplaceProvider({ children }) {
     recordRecentlyViewed,
     customerProfile,
     updateCustomerProfile,
-    saveSellerService,
-    deleteSellerService,
-  };
+  }), [
+    services,
+    catalogLoading,
+    catalogError,
+    reloadCatalog,
+    getService,
+    savedServiceIds,
+    toggleSavedService,
+    removeSavedService,
+    recentlyViewedServiceIds,
+    recordRecentlyViewed,
+    customerProfile,
+    updateCustomerProfile,
+  ]);
 
   return <MarketplaceContext.Provider value={value}>{children}</MarketplaceContext.Provider>;
 }

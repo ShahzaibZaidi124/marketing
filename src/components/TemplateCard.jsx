@@ -13,7 +13,7 @@ export default function TemplateCard({ template }) {
         {template.tag && <span className="template-tag">{template.tag}</span>}
         <div className="mini-site">
           <div className="mini-nav">
-            <span className="mini-brand"><i /> {template.name.split(" ")[0].toLowerCase()}</span>
+            <span className="mini-brand"><img src="/images/nextech-icon.png" alt="" /> {template.name.split(" ")[0].toLowerCase()}</span>
             <span className="mini-nav-links">Work &nbsp;&nbsp; About &nbsp;&nbsp; Contact</span>
             <span className="mini-nav-dot">↗</span>
           </div>

@@ -5,7 +5,6 @@ import { useAuth } from "../context/AuthContext.jsx";
 import GoogleOAuthButton from "./GoogleOAuthButton.jsx";
 import { isOwnerAccount } from "../lib/messages.js";
 import { hasAdminAccess } from "../lib/adminAccess.js";
-import { hasSellerAccess } from "../lib/sellerAccess.js";
 
 function GuardState({ icon: Icon, title, children, tone = "" }) {
   return (
@@ -229,85 +228,3 @@ export function RequireAdminAccess({ children }) {
   return children;
 }
 
-// Seller gate for the seller workspace (the dashboard and the service editor).
-// public.has_seller_access() is the server-side capability check: it is true only for an
-// account recorded in seller_accounts — the mere presence of seller_details grants
-// nothing, and profiles.role is always 'customer' for a new account. It fails closed
-// here, and every seller write re-checks server-side, so manually entering a seller URL
-// never grants access. The public seller pages (/seller, /seller/register, /seller/login)
-// stay outside this guard.
-export function RequireSeller({ children }) {
-  const { user, loading, isEmailVerified } = useAuth();
-  const [status, setStatus] = useState("checking");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    if (loading) return undefined;
-    if (!user) {
-      setStatus("signed-out");
-      return undefined;
-    }
-    if (!isEmailVerified) {
-      setStatus("unverified");
-      return undefined;
-    }
-
-    let active = true;
-    setStatus("checking");
-    setErrorMessage("");
-
-    hasSellerAccess()
-      .then((granted) => {
-        if (!active) return;
-        setStatus(granted ? "granted" : "denied");
-      })
-      .catch((error) => {
-        if (!active) return;
-        setErrorMessage(error instanceof Error ? error.message : "The seller check could not be completed.");
-        setStatus("error");
-      });
-
-    return () => { active = false; };
-  }, [user, loading, attempt, isEmailVerified]);
-
-  const retry = useCallback(() => setAttempt((current) => current + 1), []);
-
-  if (loading) return <GuardLoading label="Verifying seller access…" />;
-
-  if (user && !isEmailVerified) return <UnverifiedEmailState email={user.email} />;
-
-  if (user && status === "checking") {
-    return <GuardLoading label="Verifying seller access…" />;
-  }
-
-  if (!user || status === "signed-out") {
-    return (
-      <GuardState icon={LogIn} title="Seller sign-in required">
-        <p>The seller workspace is limited to signed-in seller accounts. Sign in to continue, or <Link className="route-guard-link" to="/seller">become a seller</Link>.</p>
-        <GoogleOAuthButton />
-      </GuardState>
-    );
-  }
-
-  if (status === "error") {
-    return (
-      <GuardState icon={ShieldAlert} title="Seller check unavailable" tone="is-error">
-        <p>{errorMessage} Seller access could not be confirmed, so the workspace stays closed.</p>
-        <button className="route-guard-button" type="button" onClick={retry}><RefreshCw size={14} aria-hidden="true" /> Try again</button>
-      </GuardState>
-    );
-  }
-
-  if (status === "denied") {
-    // A customer who opens a seller URL is not refused: selling is an optional upgrade,
-    // so this offers the opt-in and a way back to the customer dashboard instead.
-    return (
-      <GuardState icon={ShieldAlert} title="Become a Seller to open this workspace">
-        <p>This area is for sellers. You can <Link className="route-guard-link" to="/seller">become a seller</Link> to enable the seller workspace, or return to <Link className="route-guard-link" to="/customer/dashboard">your dashboard</Link>.</p>
-      </GuardState>
-    );
-  }
-
-  return children;
-}

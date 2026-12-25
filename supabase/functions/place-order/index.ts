@@ -2,17 +2,13 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { getOrderFunctionCors } from "./cors.js";
 import { resolveOrderCatalogSelection } from "./catalogSelection.js";
 import { parsePlaceOrderBody } from "./validation.js";
+import { isMissingRelationError } from "./errors.js";
 
 function jsonResponse(body: Record<string, unknown>, status: number, corsHeaders: Record<string, string>) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-}
-
-// PostgREST reports an unknown table as PGRST205; Postgres reports it as 42P01.
-function isMissingRelationError(error: { code?: string } | null | undefined) {
-  return error?.code === "PGRST205" || error?.code === "42P01";
 }
 
 Deno.serve(async (request) => {
@@ -83,7 +79,7 @@ Deno.serve(async (request) => {
 
   const { data: service, error: serviceError } = await adminClient
     .from("services")
-    .select("id, name, base_price, currency, is_active")
+    .select("id, name, base_price, currency, is_active, billing_period")
     .eq("id", serviceId)
     .eq("is_active", true)
     .maybeSingle();
@@ -101,7 +97,7 @@ Deno.serve(async (request) => {
   if (packageId) {
     const { data, error: packageError } = await adminClient
       .from("service_packages")
-      .select("id, service_id, name, price, currency, is_active")
+      .select("id, service_id, name, price, currency, is_active, billing_period")
       .eq("service_id", serviceId)
       .eq("id", packageId)
       .eq("is_active", true)
@@ -143,6 +139,14 @@ Deno.serve(async (request) => {
   }
   const { packageName, price, currency } = selection.value;
 
+  // Copied from the trusted rows, exactly like the price: the package's period
+  // when a package was chosen, otherwise the service's. Anything other than the
+  // reviewed 'monthly' is stored as 'one_time'.
+  const billingPeriod =
+    (servicePackage?.billing_period ?? service.billing_period) === "monthly"
+      ? "monthly"
+      : "one_time";
+
   const { data: order, error: orderError } = await adminClient
     .from("orders")
     .insert({
@@ -155,6 +159,7 @@ Deno.serve(async (request) => {
       status: "pending",
       price,
       currency,
+      billing_period: billingPeriod,
       requirements: requirements ? { notes: requirements } : {},
     })
     .select("id")
@@ -162,7 +167,7 @@ Deno.serve(async (request) => {
 
   if (orderError || !order) {
     console.error("The trusted order insert failed.", orderError);
-    if (orderError?.code === "PGRST205" || orderError?.code === "42P01") {
+    if (isMissingRelationError(orderError)) {
       return respond({ error: "Order storage is not configured. Apply the NexTech orders migration before accepting orders." }, 503);
     }
     return respond({ error: "We couldn't save your order. Please try again." }, 500);

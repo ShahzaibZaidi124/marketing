@@ -42,6 +42,7 @@ a { color: inherit; text-decoration: none; }
 .brand-mark::after { margin-top: 5px; width: 6px; opacity: .8; }
 .brand-mark span { width: 11px; }
 .brand-period { color: #a38eff; }
+.brand-logo { height: 34px; width: auto; max-width: 200px; object-fit: contain; display: block; }
 .main-nav { display: flex; align-items: center; gap: 32px; }
 .nav-link { color: #a3a2af; font-size: 12px; transition: color .2s; }
 .nav-link:hover, .nav-link-active { color: #fff; }
@@ -118,7 +119,7 @@ a { color: inherit; text-decoration: none; }
 .mini-site { position: absolute; inset: 14px 15px 13px; overflow: hidden; border: 1px solid #ffffff20; background: linear-gradient(111deg,#ffffff10,#ffffff03); backdrop-filter: blur(5px); }
 .mini-nav { position: absolute; top: 0; left: 0; right: 0; height: 27px; padding: 0 13px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ffffff18; color: #f7f4ff; }
 .mini-brand { display: flex; align-items: center; gap: 4px; font-size: 8px; font-weight: 600; letter-spacing: -.02em; }
-.mini-brand i { width: 7px; height: 7px; border-radius: 2px; background: #d7ceff; }
+.mini-brand img { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 2px; object-fit: contain; background: #fff; padding: 1px; }
 .mini-nav-links { color: #ffffffa9; font-size: 5.5px; }
 .mini-nav-dot { width: 13px; height: 13px; border: 1px solid #ffffff6b; border-radius: 50%; display: grid; place-items: center; font-size: 8px; }
 .mini-content { position: absolute; top: 48px; left: 20px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; }
@@ -274,7 +275,7 @@ a { color: inherit; text-decoration: none; }
 .mini-site-large { inset: 23px 24px 22px; }
 .mini-site-large .mini-nav { height: 36px; padding: 0 20px; }
 .mini-site-large .mini-brand { gap: 6px; font-size: 10px; }
-.mini-site-large .mini-brand i { width: 9px; height: 9px; }
+.mini-site-large .mini-brand img { width: 11px; height: 11px; }
 .mini-site-large .mini-nav-links { font-size: 7px; }
 .mini-site-large .mini-nav-dot { width: 17px; height: 17px; }
 .mini-site-large .mini-content { top: 82px; left: 34px; }
@@ -377,7 +378,7 @@ a { color: inherit; text-decoration: none; }
 }
 @media (max-width: 640px) {
   .announcement { height: 31px; gap: 6px; font-size: 9px; }.announcement a { gap: 2px; }
-  .site-header { height: 61px; }.nav-shell,.section,.hero-inner,.manifesto-inner { width: calc(100% - 38px); }.brand { font-size: 16px; }.brand-mark { width: 21px; height: 21px; }
+  .site-header { height: 61px; }.nav-shell,.section,.hero-inner,.manifesto-inner { width: calc(100% - 38px); }.brand { font-size: 16px; }.brand-mark { width: 21px; height: 21px; }.brand-logo { height: 28px; max-width: 160px; }
   .menu-toggle { width: 35px; height: 35px; padding: 0; border: 1px solid #ffffff19; border-radius: 6px; display: grid; place-items: center; background: #ffffff04; color: #e4e0ef; cursor: pointer; }
   .main-nav { position: absolute; top: 60px; right: 0; left: 0; padding: 8px 20px 20px; border-bottom: 1px solid #ffffff14; display: none; flex-direction: column; align-items: stretch; gap: 0; background: #0b0c13f7; backdrop-filter: blur(18px); }
   .main-nav-open { display: flex; animation: card-in .18s ease-out; }.nav-link { padding: 14px 3px; border-bottom: 1px solid #ffffff0d; font-size: 12px; }.nav-cta { margin-top: 13px; }
@@ -505,7 +506,7 @@ a { color: inherit; text-decoration: none; }
 .service-preview-link { display: inline-flex; align-items: center; gap: 5px; color: #d9e3ff; font-size: 8px; }
 .service-card-content { padding: 16px 15px 15px; }
 .sample-seller { display: flex; align-items: center; gap: 8px; }
-.seller-avatar { width: 28px; height: 28px; border: 1px solid #8199f346; border-radius: 50%; display: grid; place-items: center; color: #dae3ff; background: linear-gradient(145deg,#344d9b,#704aa4); font-size: 9px; font-weight: 600; }
+.seller-avatar { width: 28px; height: 28px; flex: 0 0 auto; border: 1px solid #8199f346; border-radius: 50%; display: block; object-fit: contain; background: #fff; padding: 3px; }
 .sample-seller > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .sample-seller small { color: #8493ad; font-size: 8px; }
 .sample-seller strong { color: #cbd5e7; font-size: 9px; font-weight: 500; }
@@ -865,7 +866,7 @@ a { color: inherit; text-decoration: none; }
 .browse-category-badge { right: 11px; color: #d6e0ff; font-weight: 500; letter-spacing: 0; }
 .browse-service-content { padding: 14px; }
 .browse-seller { min-width: 0; display: flex; align-items: center; gap: 8px; }
-.browse-seller > img { width: 32px; height: 32px; flex: 0 0 auto; border: 1px solid #859cf14a; border-radius: 50%; object-fit: cover; background: #263a68; }
+.browse-seller > img { width: 32px; height: 32px; flex: 0 0 auto; border: 1px solid #859cf14a; border-radius: 50%; object-fit: contain; background: #fff; padding: 3px; }
 .browse-seller > span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .browse-seller small { color: #8291a8; font-size: 8px; }
 .browse-seller strong { overflow: hidden; color: #dce4f4; font-size: 9px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
@@ -996,7 +997,7 @@ a { color: inherit; text-decoration: none; }
 .seller-profile-section { padding-top: 53px; }
 .seller-profile-card { padding: 22px; border: 1px solid #99abc323; border-radius: 14px; background: linear-gradient(140deg,#121d33,#10192b); }
 .seller-profile-main { display: flex; align-items: center; gap: 15px; }
-.seller-profile-image { width: 64px; height: 64px; flex: 0 0 auto; border: 2px solid #6c88ed75; border-radius: 50%; object-fit: cover; background: #27395c; }
+.seller-profile-image { width: 64px; height: 64px; flex: 0 0 auto; border: 2px solid #6c88ed75; border-radius: 50%; object-fit: contain; background: #fff; padding: 3px; }
 .seller-profile-copy { min-width: 0; flex: 1; }
 .seller-profile-label { color: #99adf2; font-size: 8px; letter-spacing: .04em; }
 .seller-profile-copy h3 { margin: 4px 0 5px; color: #f0f3ff; font: 500 15px "Poppins",sans-serif; }
@@ -1069,7 +1070,7 @@ a { color: inherit; text-decoration: none; }
 .service-order-card-heading h2 { margin: 0 0 3px; color: #f0f4ff; font: 500 14px "Poppins",sans-serif; }
 .service-order-card-heading p { margin: 0; color: #8998b0; font-size: 9px; line-height: 1.6; }
 .service-order-listing-content { display: grid; grid-template-columns: 45px minmax(0,1fr) auto; align-items: center; gap: 12px; }
-.service-order-listing-content > img, .service-order-review-service > img { width: 43px; height: 43px; border: 1px solid #a3b4cd28; border-radius: 11px; object-fit: cover; }
+.service-order-listing-content > img, .service-order-review-service > img { width: 43px; height: 43px; border: 1px solid #a3b4cd28; border-radius: 11px; object-fit: contain; background: #fff; padding: 3px; }
 .service-order-listing-copy { min-width: 0; }
 .service-order-listing-copy > span, .service-order-review-service > div > span { display: block; margin-bottom: 4px; color: #9cabc3; font-size: 8px; }
 .service-order-listing-copy h3 { margin: 0; color: #eef2fc; font-size: 10px; font-weight: 550; line-height: 1.5; }
@@ -1772,6 +1773,7 @@ a { color: inherit; text-decoration: none; }
 .admin-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0,1fr); color: #eef2ff; background: #080d1a; }
 .admin-sidebar { position: sticky; top: 0; z-index: 31; height: 100vh; padding: 22px 14px 15px; border-right: 1px solid #24304a; display: flex; flex-direction: column; background: #0c1425; }
 .admin-brand { min-height: 39px; margin: 0 7px 31px; display: inline-flex; align-items: center; gap: 10px; color: #f5f7ff; font: 750 17px "Manrope",sans-serif; letter-spacing: -.075em; }
+.admin-brand-logo { height: 30px; width: auto; max-width: 180px; object-fit: contain; display: block; }
 .admin-side-label { margin: 0 9px 9px; color: #66748e; font-size: 8px; font-weight: 600; letter-spacing: .12em; }
 .admin-navigation { display: grid; gap: 4px; }
 .admin-nav-link { min-height: 41px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; color: #95a3ba; font-size: 10px; text-decoration: none; transition: background .18s,border-color .18s,color .18s; }
@@ -3901,7 +3903,7 @@ main .dashboard-nav-item { font-size: 15px !important; }
 }
 
 /* ============================================================================
-   SIGN-UP PAGE  (route /seller/register)
+   SIGN-UP PAGE  (route /register)
    ----------------------------------------------------------------------------
    Two balanced columns on desktop, stacked on mobile. The left panel introduces
    NexTech on a light surface (#F8FAFC); the right card holds the registration
@@ -4025,5 +4027,712 @@ main .seller-profile-preview > h3 { display: flex; align-items: center; gap: 5px
 /* Seller card on a service page: its message action. */
 .seller-profile-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .seller-profile-actions .seller-contact-button { margin-left: 0; }
+
+/* -- New Year Sale 2027 promotional theme (frontend only) ---------------- */
+.sale-banner { border-bottom: 1px solid #D8E3F4; background: #EEF4FD; color: #0A1733; }
+.sale-banner-inner {
+  width: min(var(--max-width), calc(100% - 64px));
+  margin: 0 auto;
+  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  animation: sale-banner-enter .45s ease both;
+}
+.sale-banner-copy { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sale-banner-tag { color: #A97C24; font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+.sale-banner-offer-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.sale-banner-offer { color: #0A1733; font: 800 26px/1 "Poppins", sans-serif; letter-spacing: -.02em; }
+.sale-banner-sub { color: #40506E; font-size: 14px; font-weight: 500; }
+.sale-banner-dates { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 20px; color: #56678A; font-size: 12px; }
+.sale-banner-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.sale-banner-cta { flex: 0 0 auto; }
+
+.sale-countdown { display: flex; align-items: center; gap: 10px; }
+.sale-countdown-status { color: #1D4ED8; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.sale-countdown-units { display: flex; align-items: stretch; gap: 7px; }
+.sale-countdown-unit { min-width: 56px; padding: 7px 9px 6px; border: 1px solid #D8E3F4; border-radius: 10px; background: #fff; display: grid; gap: 1px; justify-items: center; }
+.sale-countdown-value { color: #0A1733; font: 700 18px/1.15 "Poppins", sans-serif; font-variant-numeric: tabular-nums; }
+.sale-countdown-label { color: #56678A; font-size: 8px; letter-spacing: .09em; text-transform: uppercase; }
+.sale-countdown-ended { display: block; margin: 0; color: #0A1733; font-size: 13px; font-weight: 600; }
+
+/* Full NexTech wordmark in the customer dashboard header. */
+.dashboard-brand-logo { height: 34px; width: auto; max-width: 190px; object-fit: contain; display: block; margin: 0 0 12px; }
+
+@keyframes sale-banner-enter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 900px) {
+  .sale-banner-inner { gap: 14px; }
+  .sale-banner-actions { gap: 12px; }
+  .sale-countdown { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .sale-banner-inner { width: calc(100% - 36px); padding: 14px 0; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .sale-banner-offer { font-size: 22px; }
+  .sale-countdown-unit { min-width: 48px; }
+  .sale-banner-actions { width: 100%; }
+  .sale-banner-cta { width: 100%; justify-content: center; }
+  .dashboard-brand-logo { height: 30px; }
+}
+
+/* ============================================================================
+   NEXTECH NEW YEAR 2027 — seasonal theme layer
+   ----------------------------------------------------------------------------
+   Frontend-only visual refresh of the customer-facing pages: a single winter
+   navy + ice palette applied consistently to the header, heroes, sections,
+   cards, buttons, forms, dashboards and footer. It only restyles existing
+   markup (no routes, forms, prices or checkout logic change) and is placed
+   last so it wins the cascade against the base and readability layers.
+   ========================================================================== */
+
+:root {
+  --ny-ink: #0A1733;
+  --ny-primary: #1D4ED8;
+  --ny-primary-strong: #1739A8;
+  --ny-ice: #F3F7FD;
+  --ny-ice-2: #E9F1FC;
+  --ny-line: #D8E3F4;
+  --ny-muted: #56678A;
+  --ny-accent: #A97C24;
+
+  /* Re-point the shared tokens the rest of the sheet reads. */
+  --bg: #F3F7FD;
+  --surface-2: #F4F8FE;
+  --line: #D8E3F4;
+  --text: #0A1733;
+  --muted: #56678A;
+  --dim: #8394B2;
+  --blue: #1D4ED8;
+}
+
+html { background: var(--ny-ice); }
+body { color: var(--ny-ink); background: var(--ny-ice); }
+
+/* Content layer sits above the snowfall canvas. */
+.app-shell { position: relative; z-index: 1; }
+
+/* Snowfall: fixed behind all content, never intercepts pointer events. */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* Smooth page transition — layered on each page container. */
+.app-shell main { animation: ny-page-enter .5s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes ny-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- Page backgrounds -------------------------------------------------- */
+.market-home, .explore-page, .messages-page, .seller-page, .dashboard-page,
+.admin-shell, .admin-access, .service-order-page, .service-details-page,
+.detail-page, .simple-page, .order-page, .demo-page, .contact-page,
+.client-profile-page, .service-detail-not-found {
+  background-color: transparent;
+}
+
+main :is(h1, h2, h3, h4) { color: var(--ny-ink) !important; }
+
+/* ---- Header ------------------------------------------------------------- */
+.site-header {
+  border-bottom: 1px solid var(--ny-line);
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 1px 0 rgba(10, 23, 51, .04);
+}
+.brand { color: var(--ny-ink); }
+.nav-link { color: #46567A; }
+.nav-link:hover, .nav-link.active, .nav-link-active, .nav-dropdown a:hover { color: var(--ny-primary); }
+.nav-login, .nav-account, .menu-toggle { color: var(--ny-ink); border-color: var(--ny-line); background: #fff; }
+.nav-login:hover, .nav-account:hover, .menu-toggle:hover {
+  color: var(--ny-primary-strong);
+  border-color: #B9CDF0;
+  background: var(--ny-ice-2);
+}
+
+/* ---- Heroes / page intros ---------------------------------------------- */
+.market-hero, .hero, .page-hero, .explore-page-intro, .seller-page-hero,
+.service-detail-hero, .seller-intro-hero, .client-profile-hero {
+  color: var(--ny-ink);
+  background: rgba(255, 255, 255, .62);
+  background-image: none;
+  border-color: var(--ny-line);
+}
+.market-hero h1, .hero h1, .page-hero h1, .explore-page-intro h1,
+.service-detail-hero h1, .service-detail-copy h1, .detail-page h1 { color: var(--ny-ink); }
+.market-hero h1 span, .explore-page-intro h1 span, .seller-intro-copy h1 > span { color: var(--ny-primary); }
+.market-hero p, .hero p, .page-hero p, .explore-page-intro p { color: var(--ny-muted); }
+.market-hero-bottom, .page-hero-bottom { color: var(--ny-muted); }
+
+/* ---- Eyebrows & section headings --------------------------------------- */
+.market-eyebrow, .eyebrow, .section-eyebrow, .market-kicker, .section-topline,
+.section-topline a { color: var(--ny-primary); }
+.market-section-heading h2, .section-heading h2, .section-heading-row h2,
+.market-section h2, .featured-heading h2, .how-heading h2,
+.manifesto-section h2, .services-strip h2, .about-values h2 { color: var(--ny-ink); }
+.market-section-heading p, .section-heading p, .section-heading-row p,
+.market-section p { color: var(--ny-muted); }
+
+/* ---- Search ------------------------------------------------------------- */
+.service-search, .explore-search {
+  border-color: var(--ny-line);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .04);
+}
+.service-search:focus-within, .explore-search:focus-within { border-color: #8FB0E6; }
+.service-search > svg, .explore-search > svg { color: var(--ny-primary); }
+.popular-searches { color: var(--ny-muted); }
+.popular-searches button { color: var(--ny-muted); border-color: var(--ny-line); background: #fff; }
+.popular-searches button:hover { color: var(--ny-primary); border-color: #B9CDF0; background: var(--ny-ice-2); }
+
+/* ---- Cards -------------------------------------------------------------- */
+.service-card, .browse-service-card, .category-card, .how-step, .template-card,
+.offering-card, .includes-card, .manifesto-card, .value-card, .order-summary,
+.service-order-card, .contact-form, .contact-success, .seller-form-card,
+.seller-auth-card, .service-detail-lists,
+.dashboard-sidebar, .dashboard-panel, .dashboard-card, .client-profile-card,
+.messages-chat, .messages-composer {
+  border: 1px solid var(--ny-line);
+  border-radius: 14px;
+  background: #fff;
+  background-image: none;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .045);
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.service-card:hover, .browse-service-card:hover, .category-card:hover, .how-step:hover,
+.template-card:hover, .offering-card:hover, .includes-card:hover, .value-card:hover {
+  border-color: #B7CCEE;
+  box-shadow: 0 10px 26px rgba(16, 32, 72, .09);
+  transform: translateY(-3px);
+}
+.service-card h3, .browse-service-content h2, .category-card h3, .how-step h3,
+.template-card h3, .offering-card h3, .includes-card h3, .value-card h3,
+.category-card-copy strong { color: var(--ny-ink); }
+.service-card-content > p, .browse-service-content > p, .how-step p,
+.category-card p, .template-card p, .offering-card p, .includes-card p { color: var(--ny-muted); }
+.service-card-meta span, .browse-service-meta span, .service-card-meta strong,
+.browse-service-meta strong, .category-card-copy small { color: var(--ny-muted); }
+.browse-service-meta strong, .service-card-meta strong { color: var(--ny-ink); }
+.how-step-icon {
+  color: var(--ny-primary);
+  border-color: #C6D8F4;
+  background: var(--ny-ice-2);
+}
+
+/* ---- Buttons ------------------------------------------------------------ */
+.market-button-primary, .button-primary, .button-main, .hero-primary-button,
+.seller-submit-button, .service-order-submit, .messages-send-button,
+.admin-primary-button {
+  color: #fff !important;
+  border-color: var(--ny-primary) !important;
+  background: var(--ny-primary) !important;
+  box-shadow: 0 1px 2px rgba(23, 57, 168, .25);
+}
+.market-button-primary:hover, .button-primary:hover, .button-main:hover,
+.hero-primary-button:hover, .seller-submit-button:hover, .service-order-submit:hover,
+.messages-send-button:hover, .admin-primary-button:hover {
+  border-color: var(--ny-primary-strong) !important;
+  background: var(--ny-primary-strong) !important;
+  filter: none;
+}
+.market-button-outline, .button-outline, .button-secondary, .hero-secondary-button,
+.seller-cancel-button, .service-order-cancel, .admin-secondary-button {
+  color: var(--ny-primary) !important;
+  border-color: #BBD0EF !important;
+  background: #fff !important;
+}
+.market-button-outline:hover, .button-outline:hover, .button-secondary:hover,
+.hero-secondary-button:hover, .seller-cancel-button:hover, .service-order-cancel:hover,
+.admin-secondary-button:hover {
+  color: var(--ny-primary-strong) !important;
+  border-color: #8FB0E6 !important;
+  background: var(--ny-ice-2) !important;
+}
+.market-text-link, .market-scroll-link, .text-link, .card-link { color: var(--ny-primary); }
+
+/* ---- Forms -------------------------------------------------------------- */
+main input, main textarea, main select {
+  border-color: var(--ny-line);
+  background-color: #fff;
+}
+main input:focus, main textarea:focus, main select:focus { border-color: #8FB0E6; }
+main fieldset, main .form-field { border-color: var(--ny-line); }
+
+/* ---- Footer ------------------------------------------------------------- */
+.site-footer { color: var(--ny-muted); background: #EEF4FD; border-top: 1px solid var(--ny-line); }
+.site-footer h2, .site-footer h3, .site-footer h4, .site-footer strong { color: var(--ny-ink); }
+.site-footer a { color: var(--ny-muted); }
+.site-footer a:hover { color: var(--ny-primary); }
+.footer-bottom { border-color: var(--ny-line); }
+
+/* ---- Dashboard ---------------------------------------------------------- */
+.dashboard-page-heading h1 { color: var(--ny-ink); }
+.dashboard-sidebar { background: #fff; border-color: var(--ny-line); }
+.dashboard-sidebar-profile { border-color: var(--ny-line); }
+.dashboard-nav-item { color: var(--ny-muted); }
+.dashboard-nav-item > svg:first-child { color: #7E90B3; }
+.dashboard-nav-item > span { color: inherit; }
+.dashboard-nav-item > small { color: var(--ny-primary); background: var(--ny-ice-2); }
+.dashboard-nav-item:hover { color: var(--ny-primary); background: var(--ny-ice-2); }
+.dashboard-nav-item.active { color: var(--ny-primary); border-color: #C6D8F4; background: var(--ny-ice-2); }
+.dashboard-nav-item.active > svg:first-child { color: var(--ny-primary); }
+.dashboard-demo-banner { border-color: #C6D8F4; background: var(--ny-ice-2); }
+
+/* ---- Messaging ---------------------------------------------------------- */
+.messages-page { color: var(--ny-ink); }
+.messages-chat-header, .messages-composer { border-color: var(--ny-line); }
+.messages-thread-empty, .messages-page-footer { color: var(--ny-muted); }
+.messages-conversation-preview:hover, .messages-conversation-preview.active { background: var(--ny-ice-2); }
+
+/* ---- Reduced motion ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell main,
+  .sale-banner-inner { animation: none !important; }
+  .service-card, .browse-service-card, .category-card, .how-step, .template-card {
+    transition: none;
+  }
+  .service-card:hover, .browse-service-card:hover, .category-card:hover,
+  .how-step:hover, .template-card:hover { transform: none; }
+  .snowfall { display: none; }
+}
+
+/* ---- Responsive --------------------------------------------------------- */
+@media (max-width: 640px) {
+  .market-hero, .hero, .page-hero, .explore-page-intro { background: rgba(255, 255, 255, .72); }
+}
+
+/* ============================================================================
+   NEXTECH NEW YEAR 2027 — CUSTOMER DASHBOARD THEME
+   ----------------------------------------------------------------------------
+   In-place winter redesign of the existing customer dashboard (rendered by
+   DashboardLayout + CustomerDashboard). Icy white surfaces, an ice-blue line
+   system, subtle navy accents and a single restrained shadow. It only restyles
+   the existing markup — no routes, data, orders, services, prices or checkout
+   logic change. Placed last so it wins the cascade over the base, readability
+   and seasonal layers.
+   ========================================================================== */
+
+.dashboard-page {
+  width: min(1340px, calc(100% - 56px));
+  padding: 32px 0 84px;
+  color: var(--ny-ink);
+}
+
+/* ---- Dashboard header panel -------------------------------------------- */
+.dashboard-page-heading {
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  border: 1px solid var(--ny-line);
+  border-radius: 16px;
+  display: grid;
+  gap: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .05);
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.dashboard-heading-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.dashboard-brand-logo {
+  display: block;
+  height: 54px;
+  min-height: 54px;
+  width: auto;
+  min-width: 162px;
+  max-width: 260px;
+  object-fit: contain;
+  object-position: left center;
+  margin: 0;
+}
+/* Full logo + premium NexTech wordmark/tagline lockup in the heading. */
+.dashboard-heading-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+}
+.dashboard-brand-copy { display: grid; gap: 4px; min-width: 0; }
+.dashboard-brand-name {
+  color: var(--ny-ink);
+  font: 700 clamp(20px, 2.4vw, 26px)/1.05 "Poppins", sans-serif;
+  letter-spacing: -.035em;
+}
+.dashboard-brand-tagline {
+  color: var(--ny-primary);
+  font: 600 10px/1.35 "Inter", sans-serif;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.dashboard-page-heading .market-eyebrow { color: var(--ny-primary); letter-spacing: .16em; }
+.dashboard-page-heading h1 {
+  margin: 8px 0 5px;
+  color: var(--ny-ink) !important;
+  font: 600 clamp(24px, 3vw, 33px)/1.2 "Poppins", sans-serif;
+  letter-spacing: -.04em;
+}
+.dashboard-heading-top > div > p { margin: 0; color: var(--ny-muted); font-size: 12px; }
+.dashboard-heading-profile > img, .dashboard-heading-profile > span {
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--ny-line);
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ny-primary);
+  font: 600 12px "Poppins", sans-serif;
+}
+.dashboard-heading-profile strong { color: var(--ny-ink); font-size: 12px; }
+.dashboard-heading-profile small { color: var(--ny-muted); font-size: 10px; }
+
+/* ---- New Year Sale 2027 promotion (dashboard native) -------------------- */
+.dashboard-sale-strip {
+  margin-bottom: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--ny-line);
+  border-left: 3px solid var(--ny-primary);
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  align-items: center;
+  gap: 24px;
+  background: var(--ny-ice-2);
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .05);
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.dashboard-sale-banner { display: block; width: 100%; height: auto; border-radius: 8px; }
+.dashboard-sale-content { min-width: 0; display: grid; align-content: center; gap: 16px; }
+.dashboard-sale-copy { min-width: 0; display: grid; gap: 8px; }
+.dashboard-sale-sub { margin: 0; color: var(--ny-ink); font: 600 13px/1.4 "Inter", sans-serif; }
+.dashboard-sale-dates { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--ny-muted); font-size: 11px; }
+.dashboard-sale-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.dashboard-sale-actions .sale-countdown-unit { border-color: var(--ny-line); background: #fff; }
+.dashboard-sale-cta { flex: 0 0 auto; }
+
+/* ---- Preview notice ----------------------------------------------------- */
+.dashboard-demo-banner { border: 1px solid var(--ny-line); border-radius: 12px; color: var(--ny-muted); background: var(--ny-ice-2); font-size: 11px; }
+.dashboard-demo-banner strong { color: var(--ny-primary-strong); }
+
+/* ---- Layout + navigation ----------------------------------------------- */
+.dashboard-layout { grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 18px; }
+.dashboard-sidebar {
+  position: sticky;
+  top: 90px;
+  padding: 14px 11px 12px;
+  border: 1px solid var(--ny-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .05);
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.dashboard-sidebar-profile { padding: 4px 6px 14px; border-bottom: 1px solid var(--ny-line); }
+.dashboard-sidebar-profile > img, .dashboard-sidebar-profile > span {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ny-line);
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ny-primary);
+  font: 600 11px "Poppins", sans-serif;
+}
+.dashboard-sidebar-profile strong { color: var(--ny-ink); font-size: 11px; }
+.dashboard-sidebar-profile small { color: var(--ny-muted); font-size: 9px; }
+.dashboard-nav-item {
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #3E5178;
+  font: 500 11px "Inter", sans-serif;
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.dashboard-nav-item > svg:first-child { color: #6C7FA6; }
+.dashboard-nav-item > small { color: var(--ny-primary); background: var(--ny-ice-2); }
+.dashboard-nav-item:hover { color: var(--ny-ink); background: var(--ny-ice-2); }
+.dashboard-nav-item.active { color: #fff; border-color: var(--ny-ink); background: var(--ny-ink); }
+.dashboard-nav-item.active > svg:first-child { color: #fff; }
+.dashboard-nav-item.active > small { color: var(--ny-ink); background: #fff; }
+.dashboard-nav-item:last-child { margin-top: 8px; border-radius: 10px; border-top-color: var(--ny-line); color: #B4232A; }
+.dashboard-nav-item:last-child > svg:first-child { color: #B4232A; }
+.dashboard-nav-item:last-child:hover { color: #8F1C22; background: #FDF2F2; }
+.dashboard-sidebar-note { color: var(--ny-dim); font-size: 9px; }
+.dashboard-signout-error { color: #B4232A; font-size: 10px; }
+
+/* ---- Content surfaces --------------------------------------------------- */
+.dashboard-main { gap: 14px; }
+.dashboard-stat-grid { gap: 12px; }
+.dashboard-stat-card {
+  min-height: 140px;
+  padding: 16px;
+  border: 1px solid var(--ny-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .05);
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+.dashboard-stat-card:hover { border-color: #B7CCEE; box-shadow: 0 10px 24px rgba(16, 32, 72, .08); transform: translateY(-2px); }
+.dashboard-stat-card > span { width: 34px; height: 34px; border: 1px solid #C6D8F4; border-radius: 10px; color: var(--ny-primary); background: var(--ny-ice-2); }
+.dashboard-stat-card > small { color: var(--ny-muted); font-size: 10px; }
+.dashboard-stat-card > strong { color: var(--ny-ink); font: 600 22px/1.1 "Poppins", sans-serif; }
+.dashboard-stat-card > p { color: var(--ny-muted); font-size: 10px; }
+
+.dashboard-panel {
+  padding: 18px;
+  border: 1px solid var(--ny-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .05);
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.dashboard-section-heading h2 { color: var(--ny-ink) !important; font: 600 18px/1.3 "Poppins", sans-serif; }
+.dashboard-section-heading p { color: var(--ny-muted); font-size: 11px; }
+.dashboard-section-heading .market-eyebrow { color: var(--ny-primary); }
+.dashboard-text-link { color: var(--ny-primary); font-size: 11px; }
+.dashboard-text-link:hover { color: var(--ny-primary-strong); }
+
+/* ---- Welcome + quick actions ------------------------------------------- */
+.dashboard-welcome-card {
+  padding: 24px 26px;
+  border: 1px solid var(--ny-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .05);
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.dashboard-welcome-copy .market-eyebrow { color: var(--ny-primary); font-size: 10px; }
+.dashboard-welcome-copy h2 { color: var(--ny-ink) !important; font: 600 clamp(21px, 2.4vw, 28px)/1.2 "Poppins", sans-serif; }
+.dashboard-welcome-copy > p { color: var(--ny-muted); font-size: 13px; }
+.dashboard-quick-action {
+  min-height: 50px;
+  padding: 8px 11px;
+  border: 1px solid var(--ny-line);
+  border-radius: 12px;
+  color: #3E5178;
+  background: #fff;
+  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.dashboard-quick-action > span { width: 36px; height: 36px; border: 1px solid #C6D8F4; border-radius: 10px; color: var(--ny-primary); background: var(--ny-ice-2); }
+.dashboard-quick-action > strong { color: var(--ny-ink); font-size: 12px; }
+.dashboard-quick-action > svg:last-child { color: #7E90B3; }
+.dashboard-quick-action:hover { border-color: #B7CCEE; background: var(--ny-ice-2); transform: translateY(-1px); }
+
+.dashboard-recent-row {
+  padding: 9px;
+  border: 1px solid var(--ny-line);
+  border-radius: 10px;
+  color: #3E5178;
+  background: #fff;
+  transition: border-color .2s ease, background .2s ease;
+}
+.dashboard-recent-row:hover { border-color: #B7CCEE; background: var(--ny-ice-2); }
+.dashboard-recent-row strong { color: var(--ny-ink); font-size: 11px; }
+.dashboard-recent-row small { color: var(--ny-muted); font-size: 10px; }
+.dashboard-recent-row > svg { color: var(--ny-primary); }
+.dashboard-recent-icon { border-radius: 10px; color: var(--ny-primary); background: var(--ny-ice-2); }
+
+/* ---- Empty states ------------------------------------------------------- */
+.dashboard-empty-state, .dashboard-payment-empty { border: 1px dashed #C6D8F4; border-radius: 12px; color: var(--ny-muted); background: var(--ny-ice-2); }
+.dashboard-empty-state > span, .dashboard-payment-empty > span { border: 1px solid #C6D8F4; border-radius: 12px; color: var(--ny-primary); background: #fff; }
+.dashboard-empty-state h3 { color: var(--ny-ink) !important; font: 600 13px "Poppins", sans-serif; }
+.dashboard-empty-state p, .dashboard-payment-empty p { color: var(--ny-muted); font-size: 11px; }
+
+/* ---- Orders ------------------------------------------------------------- */
+.dashboard-order-filters button {
+  border: 1px solid var(--ny-line);
+  border-radius: 999px;
+  color: #3E5178;
+  background: #fff;
+  font-size: 11px;
+  transition: border-color .2s ease, background .2s ease, color .2s ease;
+}
+.dashboard-order-filters button:hover { color: var(--ny-ink); border-color: #B7CCEE; }
+.dashboard-order-filters button.active { color: #fff; border-color: var(--ny-ink); background: var(--ny-ink); }
+.dashboard-order-card, .dashboard-order-card-skeleton, .dashboard-review-card, .dashboard-review-loading {
+  border: 1px solid var(--ny-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .04);
+}
+.dashboard-order-card { transition: border-color .25s ease, box-shadow .25s ease; }
+.dashboard-order-card:hover { border-color: #B7CCEE; box-shadow: 0 10px 24px rgba(16, 32, 72, .08); }
+.dashboard-order-id { color: var(--ny-muted); font-size: 10px; }
+.dashboard-order-card h3 { color: var(--ny-ink) !important; font: 600 15px/1.4 "Poppins", sans-serif; }
+.dashboard-order-project { color: var(--ny-muted); font-size: 11px; }
+.dashboard-order-meta { border-color: var(--ny-line); }
+.dashboard-order-meta dt, .dashboard-order-detail-summary > div > span { color: var(--ny-muted); }
+.dashboard-order-meta dd { color: var(--ny-ink); }
+.dashboard-order-details-link { color: var(--ny-primary); }
+.dashboard-order-details-link:hover { color: var(--ny-primary-strong); }
+.dashboard-order-detail-summary { border: 1px solid var(--ny-line); border-radius: 12px; background: var(--ny-ice-2); }
+.dashboard-order-detail-summary > div > strong { color: var(--ny-ink); }
+.dashboard-order-requirements { border: 1px solid var(--ny-line); border-radius: 12px; background: #fff; }
+.dashboard-order-requirements h3 { color: var(--ny-ink) !important; }
+.dashboard-order-requirements dt { color: var(--ny-muted); }
+.dashboard-order-requirements dd { color: var(--ny-ink); }
+.dashboard-order-report { border-top: 1px solid var(--ny-line); }
+.dashboard-order-report h3 { color: var(--ny-ink) !important; }
+.dashboard-order-report > p { color: var(--ny-muted); }
+.dashboard-orders-error { border: 1px solid #F4C7C7; border-radius: 12px; color: #8F1C22; background: #FDF2F2; }
+.dashboard-orders-error p { color: #8F1C22; }
+.dashboard-orders-error button { border: 1px solid #E4A9A9; border-radius: 9px; color: #8F1C22; background: #fff; }
+.dashboard-orders-error button:hover { background: #FFF7F7; }
+
+/* ---- Service cards ------------------------------------------------------ */
+.dashboard-service-card {
+  padding: 10px;
+  border: 1px solid var(--ny-line);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color .2s ease, background .2s ease;
+}
+.dashboard-service-card:hover { border-color: #B7CCEE; background: var(--ny-ice-2); }
+.dashboard-service-image { border-radius: 8px; background: var(--ny-ice-2); }
+.dashboard-service-copy > span { color: var(--ny-primary); font-size: 10px; }
+.dashboard-service-copy h3 { color: var(--ny-ink) !important; font: 600 12px/1.4 "Poppins", sans-serif; }
+.dashboard-service-copy h3 a:hover { color: var(--ny-primary); }
+.dashboard-service-copy p { color: var(--ny-muted); font-size: 10px; }
+.dashboard-service-copy > strong { color: var(--ny-ink); font-size: 12px; }
+.dashboard-service-actions a { color: var(--ny-primary); }
+.dashboard-service-actions button { color: #B4232A; }
+
+/* ---- Forms -------------------------------------------------------------- */
+.dashboard-form-grid label, .dashboard-password-form label, .dashboard-avatar-editor-copy { color: #3E5178; font-size: 11px; }
+.dashboard-avatar-editor-copy small { color: var(--ny-muted); }
+.dashboard-form-grid input, .dashboard-form-grid textarea,
+.dashboard-password-form input, .dashboard-review-form textarea {
+  padding: 10px 11px;
+  border: 1px solid var(--ny-line);
+  border-radius: 9px;
+  color: var(--ny-ink);
+  background: #fff;
+  font: 11px "Inter", sans-serif;
+}
+.dashboard-form-grid input:focus, .dashboard-form-grid textarea:focus,
+.dashboard-password-form input:focus, .dashboard-review-form textarea:focus {
+  border-color: #8FB0E6;
+  outline: 2px solid rgba(29, 78, 216, .16);
+}
+.dashboard-form-error, .dashboard-field-error { color: #B4232A; }
+.dashboard-form-success { color: #11703F; }
+.dashboard-inline-note { color: var(--ny-muted); font-size: 10px; }
+.dashboard-avatar-editor > img, .dashboard-avatar-editor > span { border: 1px solid var(--ny-line); border-radius: 50%; color: #fff; background: var(--ny-primary); }
+.dashboard-avatar-editor-link { border: 1px solid var(--ny-line); border-radius: 9px; color: var(--ny-primary); background: var(--ny-ice-2); }
+.dashboard-avatar-editor-link:hover { border-color: #B7CCEE; background: #fff; }
+
+/* ---- Settings, profile summary ----------------------------------------- */
+.dashboard-settings-list label { border-color: var(--ny-line); }
+.dashboard-settings-list strong { color: var(--ny-ink) !important; font-size: 11px; }
+.dashboard-settings-list small { color: var(--ny-muted); font-size: 10px; }
+.dashboard-settings-list input { accent-color: var(--ny-primary); }
+.dashboard-profile-summary { border: 1px solid var(--ny-line); border-radius: 12px; background: var(--ny-ice-2); }
+.dashboard-profile-summary > strong { color: var(--ny-ink) !important; }
+.dashboard-profile-summary > span { color: var(--ny-primary); }
+.dashboard-profile-summary > p, .dashboard-profile-summary > div:not(.seller-profile-skill-list), .dashboard-profile-summary ul { color: var(--ny-muted); }
+
+/* ---- Reviews ------------------------------------------------------------ */
+.dashboard-review-subheading, .dashboard-review-form-heading h3 { color: var(--ny-ink) !important; }
+.dashboard-review-form-heading small { color: var(--ny-muted); }
+.dashboard-review-form > label { color: #3E5178; }
+.dashboard-review-counter { color: var(--ny-dim); }
+.dashboard-review-star-input button { color: #C6D8F4; border-radius: 9px; }
+.dashboard-review-star-input button.active { color: #D9902A; }
+.dashboard-review-star-input button:hover { background: #FFF8EC; }
+.dashboard-review-star-value { color: var(--ny-muted); }
+.dashboard-review-card-heading small { color: var(--ny-muted); }
+.dashboard-review-rating { color: #D9902A; }
+.dashboard-review-status { border: 1px solid #C6D8F4; border-radius: 999px; color: var(--ny-primary); background: var(--ny-ice-2); }
+.dashboard-review-status-published { color: #11703F; border-color: #A9DDBE; background: #ECFBF2; }
+.dashboard-review-status-rejected { color: #B4232A; border-color: #F4C7C7; background: #FDF2F2; }
+.dashboard-review-body { color: var(--ny-muted); font-size: 12px; }
+.dashboard-review-empty-body { color: var(--ny-dim); }
+
+/* ---- Motion ------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page-heading, .dashboard-sale-strip, .dashboard-sidebar,
+  .dashboard-stat-card, .dashboard-panel, .dashboard-welcome-card,
+  .dashboard-order-card, .dashboard-quick-action, .dashboard-recent-row,
+  .dashboard-service-card, .dashboard-nav-item {
+    transition: none !important;
+  }
+  .dashboard-stat-card:hover, .dashboard-order-card:hover,
+  .dashboard-quick-action:hover { transform: none !important; box-shadow: 0 1px 2px rgba(10, 23, 51, .05) !important; }
+}
+
+/* ---- Responsive --------------------------------------------------------- */
+@media (max-width: 1050px) {
+  .dashboard-layout { grid-template-columns: 200px minmax(0, 1fr); gap: 14px; }
+}
+@media (max-width: 780px) {
+  .dashboard-page { width: calc(100% - 36px); padding-top: 26px; }
+  .dashboard-page-heading { padding: 18px; }
+  .dashboard-brand-logo { height: 46px; min-height: 46px; min-width: 138px; max-width: 220px; }
+  .dashboard-sidebar { position: static; }
+  .dashboard-nav-item:last-child { margin-top: 0; border-top-color: transparent; }
+  .dashboard-sale-strip { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .dashboard-sale-banner { max-width: 720px; margin: 0 auto; }
+  .dashboard-sale-content { gap: 12px; }
+}
+@media (max-width: 560px) {
+  .dashboard-page { width: calc(100% - 28px); padding-top: 20px; }
+  .dashboard-page-heading { padding: 16px; }
+  .dashboard-heading-top { flex-direction: column; align-items: flex-start; }
+  .dashboard-brand-logo { height: 40px; min-height: 40px; min-width: 120px; max-width: 190px; }
+  .dashboard-page-heading h1 { font-size: 24px; }
+  .dashboard-sale-actions { width: 100%; }
+  .dashboard-sale-cta { width: 100%; justify-content: center; }
+  .dashboard-panel { padding: 14px; }
+  .dashboard-stat-card { min-height: 124px; padding: 13px; }
+}
+
+/* ---- NexTech introduction (home) --------------------------------------- */
+.nextech-intro-section { padding: 46px 0 44px; }
+.nextech-intro {
+  position: relative;
+  padding: 42px 46px;
+  border: 1px solid var(--ny-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 23, 51, .05);
+}
+.nextech-intro::before {
+  content: "";
+  position: absolute;
+  top: 42px;
+  bottom: 42px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ny-primary);
+}
+.nextech-intro-heading {
+  margin: 0 0 16px;
+  color: var(--ny-ink) !important;
+  font: 600 clamp(30px, 4vw, 44px)/1.12 "Poppins", sans-serif !important;
+  letter-spacing: -.04em;
+}
+.nextech-intro-text {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--ny-muted) !important;
+  font-size: 15px;
+  line-height: 1.8;
+}
+@media (max-width: 780px) {
+  .nextech-intro-section { padding: 32px 0 34px; }
+  .nextech-intro { padding: 30px 26px; }
+  .nextech-intro::before { top: 30px; bottom: 30px; }
+}
+@media (max-width: 560px) {
+  .nextech-intro { padding: 24px 20px; border-radius: 14px; }
+  .nextech-intro::before { top: 24px; bottom: 24px; }
+  .nextech-intro-text { font-size: 14px; line-height: 1.75; }
+}
 
 

@@ -51,7 +51,7 @@ export default function AuthCallback() {
       const message = authError instanceof Error
         ? authError.message
         : "Sign-in could not be completed. Please try again.";
-      navigate("/seller/login", { replace: true, state: { authError: message } });
+      navigate("/login", { replace: true, state: { authError: message } });
     });
 
     return () => {

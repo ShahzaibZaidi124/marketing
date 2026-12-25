@@ -1,4 +1,4 @@
-import { ArrowUpRight, Instagram, Linkedin, Mail } from "lucide-react";
+import { Instagram, Linkedin, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSiteSettings } from "../context/SiteSettingsContext.jsx";
 import { brandNameWithoutTrailingPeriod } from "../lib/platformSettings.js";
@@ -32,7 +32,6 @@ export default function Footer() {
             <h4>Discover</h4>
             <Link to="/services">Explore Services</Link>
             <Link to="/messages">Messages</Link>
-            <Link to="/services">Categories</Link>
             <Link to="/templates">Website Templates</Link>
             <Link to="/about">About {brandName}</Link>
             <Link to="/studio-services">Studio Services</Link>
@@ -47,7 +46,6 @@ export default function Footer() {
             <h4>Information</h4>
             <a href={`mailto:${contactEmail}?subject=Privacy%20policy%20request`}>Privacy Policy</a>
             <a href={`mailto:${contactEmail}?subject=Terms%20and%20conditions%20request`}>Terms and Conditions</a>
-            <Link to="/seller">Become a Seller <ArrowUpRight size={12} /></Link>
           </div>
         </div>
       </div>

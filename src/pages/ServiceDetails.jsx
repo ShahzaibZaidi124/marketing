@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Bookmark,
@@ -19,29 +18,29 @@ import { useMarketplace } from "../context/MarketplaceContext.jsx";
 
 const frequentlyAskedQuestions = [
   {
-    question: "What information does the developer need?",
-    answer: "Share your website goals, preferred pages, content, brand assets and any reference sites you have. The exact requirements should be confirmed with the developer before an order begins.",
-  },
-  {
-    question: "Is the website mobile responsive?",
-    answer: "Responsive design is included in all three sample packages. Confirm the final supported layouts and browser requirements with the developer.",
+    question: "What information does NexTech need?",
+    answer: "Share your goals, content, brand assets and any references you have. The exact requirements are confirmed with the NexTech team before an order begins.",
   },
   {
     question: "Can I request changes?",
-    answer: "Yes, discuss feedback and revisions with the developer. Revision scope and timing should be agreed before work starts; no revision count is promised in these sample listings.",
+    answer: "Yes. Every package includes minor corrections as revisions. The number of revisions is listed for each package, and larger changes can be agreed before work starts.",
   },
   {
     question: "How long does delivery take?",
-    answer: "The sample estimates are 3 days for Basic, 5 days for Standard and 7 days for Premium. Actual timing depends on the agreed scope and when project content is ready.",
+    answer: "Delivery time is listed on each package. Actual timing depends on the agreed scope and on how quickly your content and feedback are ready.",
+  },
+  {
+    question: "Is anything charged separately?",
+    answer: "Hosting, domains, paid third-party services and advertising are excluded from package prices unless separately agreed with NexTech.",
   },
 ];
 
-function ServiceGallery({ service, images, selectedImage, onSelectImage, isSellerService }) {
+function ServiceGallery({ service, images, selectedImage, onSelectImage }) {
   return (
     <section className="service-gallery" aria-label="Service portfolio gallery">
       <div className="service-gallery-main">
         <img src={images[selectedImage].src} alt={images[selectedImage].alt} />
-        <span className="browse-sample-badge">{isSellerService ? "SELLER PREVIEW" : "SAMPLE PREVIEW"}</span>
+        <span className="browse-sample-badge">NEXTECH SERVICE</span>
       </div>
       <div className="service-gallery-thumbnails" aria-label="Choose a preview image">
         {images.map((image, index) => (
@@ -61,7 +60,8 @@ function ServiceGallery({ service, images, selectedImage, onSelectImage, isSelle
   );
 }
 
-function PricingPackage({ packageOption, selected, onSelect, isSellerService }) {
+function PricingPackage({ packageOption, selected, onSelect }) {
+  const isMonthly = packageOption.billingPeriod === "monthly";
   return (
     <label className={`service-package${selected ? " service-package-selected" : ""}`}>
       <input
@@ -72,10 +72,10 @@ function PricingPackage({ packageOption, selected, onSelect, isSellerService }) 
         onChange={onSelect}
       />
       <span className="service-package-top">
-        <span><strong>{packageOption.name}</strong><small>{isSellerService ? "Seller preview" : "Sample price"}</small></span>
+        <span><strong>{packageOption.name}</strong><small>{isMonthly ? "Monthly" : "One-time"}</small></span>
         <span className="service-package-radio" aria-hidden="true"><span /></span>
       </span>
-      <span className="service-package-price">PKR {new Intl.NumberFormat("en-PK").format(packageOption.price)}</span>
+      <span className="service-package-price">PKR {new Intl.NumberFormat("en-PK").format(packageOption.price)}{isMonthly ? " / month" : ""}</span>
       <span className="service-package-summary">{packageOption.summary}</span>
       <span className="service-package-divider" />
       <span className="service-package-delivery"><Clock3 size={15} /> {packageOption.deliveryDays}-day delivery</span>
@@ -90,10 +90,9 @@ function PricingPackage({ packageOption, selected, onSelect, isSellerService }) 
 export default function ServiceDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
-  const { allServices, savedServiceIds, toggleSavedService, recordRecentlyViewed } = useMarketplace();
+  const { services, savedServiceIds, toggleSavedService, recordRecentlyViewed } = useMarketplace();
   const packageParam = searchParams.get("package");
-  const service = allServices.find((item) => item.id === id);
-  const isSellerService = Boolean(service?.ownerUsername);
+  const service = services.find((item) => item.id === id);
   const details = service?.details || (service ? serviceDetailsByCategory[service.categoryId] : undefined);
   const packageOptions = service?.packages || servicePackages;
   const [selectedImage, setSelectedImage] = useState(0);
@@ -119,7 +118,7 @@ export default function ServiceDetails() {
       <main className="service-detail-not-found">
         <span className="market-eyebrow">SERVICE NOT FOUND</span>
         <h1>This service isn’t available.</h1>
-        <p>Browse the current sample listings to find a website service that fits your project.</p>
+        <p>Browse the NexTech catalog to find the service that fits your project.</p>
         <Link className="market-button market-button-primary" to="/services">Explore Services <ArrowUpRight size={15} /></Link>
       </main>
     );
@@ -130,21 +129,19 @@ export default function ServiceDetails() {
       <main className="service-detail-not-found">
         <span className="market-eyebrow">SERVICE DETAILS UNAVAILABLE</span>
         <h1>Details for this service aren’t ready.</h1>
-        <p>Return to Explore Services to browse available listings.</p>
+        <p>Return to Explore Services to browse the NexTech catalog.</p>
         <Link className="market-button market-button-primary" to="/services">Explore Services <ArrowUpRight size={15} /></Link>
       </main>
     );
   }
 
-  const galleryImages = isSellerService && service.images?.length
-    ? service.images.map((image) => ({ src: image.url, alt: `${service.title} — ${image.name}` }))
-    : [
-        { src: service.image, alt: `Sample website preview for ${service.category}` },
-        ...(service.galleryImages || details.galleryImages).map((src, index) => ({
-          src,
-          alt: `Sample ${service.category.toLowerCase()} portfolio concept ${index + 1}`,
-        })),
-      ];
+  const galleryImages = [
+    { src: service.image, alt: `NexTech preview for ${service.category}` },
+    ...(details.galleryImages).map((src, index) => ({
+      src,
+      alt: `${service.category} concept ${index + 1}`,
+    })),
+  ];
 
   return (
     <main className="market-section service-details-page">
@@ -156,13 +153,13 @@ export default function ServiceDetails() {
 
       <header className="service-detail-heading">
         <span className="service-detail-category">{service.category}</span>
-        <h1>{isSellerService ? service.title : details.detailTitle}</h1>
+        <h1>{details.detailTitle}</h1>
         <div className="browse-seller service-detail-seller">
-          <img src={service.sellerImage} alt="" />
-          <span><small>{isSellerService ? "Seller" : "Sample seller"}</small><strong>{service.seller}</strong></span>
+          <img src="/images/nextech-icon.png" alt="" />
+          <span><small>Offered by</small><strong>{service.seller}</strong></span>
         </div>
         <p className="service-detail-description">{service.description}</p>
-        <span className="service-detail-sample-note">{isSellerService ? "Seller-created service · Demo listing, not permanently published" : "Sample listing · Seller level, reviews and ratings are not provided"}</span>
+        <span className="service-detail-sample-note">Official NexTech service · Final scope is confirmed with the NexTech team before work begins</span>
         <button
           className="market-button market-button-outline service-save-button"
           type="button"
@@ -170,7 +167,7 @@ export default function ServiceDetails() {
           onClick={() => toggleSavedService(service.id)}
         >
           {savedServiceIds.includes(service.id) ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
-          {savedServiceIds.includes(service.id) ? "Saved to your demo list" : "Save service"}
+          {savedServiceIds.includes(service.id) ? "Saved to your shortlist" : "Save service"}
         </button>
       </header>
 
@@ -179,7 +176,6 @@ export default function ServiceDetails() {
         images={galleryImages}
         selectedImage={selectedImage}
         onSelectImage={setSelectedImage}
-        isSellerService={isSellerService}
       />
 
       <section className="service-detail-section service-about-section">
@@ -192,27 +188,20 @@ export default function ServiceDetails() {
           </div>
           <div>
             <h3>Technologies and approach</h3>
-            <p className="service-responsive-note"><MonitorSmartphone size={17} /> {isSellerService ? "Technologies and approach shared by the seller." : "Responsive design is included in each sample package."}</p>
+            <p className="service-responsive-note"><MonitorSmartphone size={17} /> The tools and approach used for this service.</p>
             <div className="service-tech-list">{details.technologies.map((technology) => <span key={technology}><Code2 size={13} /> {technology}</span>)}</div>
           </div>
         </div>
-        {!isSellerService && <p className="service-detail-disclaimer">Sample listing details are for demonstration. Confirm requirements, scope and integrations with a developer before proceeding.</p>}
+        <p className="service-detail-disclaimer">Confirm final requirements, scope and integrations with the NexTech team before your project begins.</p>
       </section>
 
-      {isSellerService && service.requirements?.length > 0 && (
-        <section className="service-detail-section seller-service-customer-requirements">
-          <div className="service-detail-section-heading"><span className="market-eyebrow">Before the work begins</span><h2>What the seller needs from you</h2></div>
-          <ul>{service.requirements.map((requirement) => <li key={requirement}><Check size={15} /> {requirement}</li>)}</ul>
-        </section>
-      )}
-
       <section className="service-detail-section seller-profile-section">
-        <div className="service-detail-section-heading"><span className="market-eyebrow">The person behind the project</span><h2>Seller profile</h2></div>
+        <div className="service-detail-section-heading"><span className="market-eyebrow">The team behind the project</span><h2>About NexTech</h2></div>
         <div className="seller-profile-card">
           <div className="seller-profile-main">
-            <img className="seller-profile-image" src={service.sellerImage} alt="" />
+            <img className="seller-profile-image" src="/images/nextech-icon.png" alt="" />
             <div className="seller-profile-copy">
-              <span className="seller-profile-label">{isSellerService ? "Seller profile preview" : "Sample seller profile"}</span>
+              <span className="seller-profile-label">NexTech team</span>
               <h3>{service.seller}</h3>
               <p>{details.sellerBio}</p>
             </div>
@@ -228,21 +217,25 @@ export default function ServiceDetails() {
           </div>
           <p className="seller-contact-note">Messages are sent to the NexTech team, who manage every project on the platform.</p>
         </div>
-        {!isSellerService && <>
-          <div className="seller-portfolio-heading"><h3>Portfolio examples</h3><span>Sample concepts · Not client work</span></div>
-          <div className="seller-portfolio-grid">
-            {details.portfolio.map((example) => (
-              <article className="seller-portfolio-card" key={example.title}>
-                <img src={example.image} alt="" loading="lazy" />
-                <div><span>Sample concept</span><h4>{example.title}</h4><p>{example.description}</p></div>
-              </article>
-            ))}
-          </div>
-        </>}
+        <div className="seller-portfolio-heading"><h3>Portfolio examples</h3><span>Sample concepts · Not client work</span></div>
+        <div className="seller-portfolio-grid">
+          {details.portfolio.map((example) => (
+            <article className="seller-portfolio-card" key={example.title}>
+              <img src={example.image} alt="" loading="lazy" />
+              <div><span>Sample concept</span><h4>{example.title}</h4><p>{example.description}</p></div>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="service-detail-section service-pricing-section" id="packages">
-        <div className="service-detail-section-heading"><span className="market-eyebrow">Choose what fits your project</span><h2>Packages and pricing</h2><p>{isSellerService ? "Seller-entered package details · Demo preview only." : "All prices shown are samples for demonstration."}</p></div>
+        <div className="service-detail-section-heading">
+          <span className="market-eyebrow">Choose what fits your project</span>
+          <h2>Packages and pricing</h2>
+          <p>{service.billingPeriod === "monthly"
+            ? "Billed monthly. There is no automatic renewal — you decide each month whether to continue."
+            : "One-time pricing per package."}</p>
+        </div>
         <div className="service-package-grid">
           {packageOptions.map((packageOption) => (
             <PricingPackage
@@ -250,17 +243,16 @@ export default function ServiceDetails() {
               packageOption={packageOption}
               selected={selectedPackageId === packageOption.id}
               onSelect={() => setSelectedPackageId(packageOption.id)}
-              isSellerService={isSellerService}
             />
           ))}
         </div>
         {selectedPackage && <div className="selected-package-summary">
-          <span>Selected: <strong>{selectedPackage.name}</strong> · PKR {new Intl.NumberFormat("en-PK").format(selectedPackage.price)} · {selectedPackage.deliveryDays} days</span>
+          <span>Selected: <strong>{selectedPackage.name}</strong> · PKR {new Intl.NumberFormat("en-PK").format(selectedPackage.price)}{selectedPackage.billingPeriod === "monthly" ? " / month" : ""} · {selectedPackage.deliveryDays} days</span>
           <Link className="market-button market-button-primary" to={`/services/${service.id}/order?package=${selectedPackage.id}`}>Place Order <ArrowRight size={15} /></Link>
         </div>}
       </section>
 
-      {!isSellerService && <section className="service-detail-section service-faq-section">
+      <section className="service-detail-section service-faq-section">
         <div className="service-detail-section-heading"><span className="market-eyebrow">Good to know</span><h2>Frequently asked questions</h2></div>
         <div className="service-faq-list">
           {frequentlyAskedQuestions.map(({ question, answer }) => (
@@ -270,7 +262,7 @@ export default function ServiceDetails() {
             </details>
           ))}
         </div>
-      </section>}
+      </section>
 
       <section className="service-detail-section service-report-section">
         <div className="service-detail-section-heading"><span className="market-eyebrow">Something not right?</span><h2>Report this service</h2><p>Tell the NexTech team if this listing breaks our guidelines. Reports are private and reviewed by the team.</p></div>

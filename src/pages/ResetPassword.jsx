@@ -60,7 +60,7 @@ export default function ResetPassword() {
           <p>Request a new 6-digit code, then enter the newest code to choose a new password.</p>
           <div className="seller-login-actions">
             <Link className="market-button market-button-primary" to="/forgot-password">Request a new code</Link>
-            <Link className="market-button market-button-outline" to="/seller/login">Back to log in</Link>
+            <Link className="market-button market-button-outline" to="/login">Back to log in</Link>
           </div>
         </div>
       </main>

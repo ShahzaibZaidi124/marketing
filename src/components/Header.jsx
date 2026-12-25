@@ -4,7 +4,6 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSiteSettings } from "../context/SiteSettingsContext.jsx";
 import { brandNameWithoutTrailingPeriod } from "../lib/platformSettings.js";
-import { signInWithGoogle } from "../lib/auth.js";
 
 const links = [
   { label: "Home", to: "/" },
@@ -12,16 +11,12 @@ const links = [
   { label: "Messages", to: "/messages" },
   { label: "Dashboard", to: "/customer/dashboard" },
   { label: "Admin", to: "/admin-access" },
-  { label: "Categories", to: "/#categories" },
-  { label: "Become a Seller", to: "/seller" },
 ];
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
-  const [signingIn, setSigningIn] = useState(false);
-  const [signInError, setSignInError] = useState("");
   const { user, loading, signOut, profilePictureUrl } = useAuth();
   const { settings } = useSiteSettings();
   // The stored website name drives the wordmark; the single styled trailing period
@@ -29,20 +24,6 @@ export default function Header() {
   const brandName = brandNameWithoutTrailingPeriod(settings.websiteName);
 
   const closeMenu = () => setMenuOpen(false);
-  const handleSignIn = async () => {
-    if (signingIn) return;
-    setSigningIn(true);
-    setSignInError("");
-    closeMenu();
-    try {
-      await signInWithGoogle();
-    } catch (authError) {
-      setSignInError(authError instanceof Error
-        ? authError.message
-        : "Google sign-in could not be started. Please try again.");
-      setSigningIn(false);
-    }
-  };
   const handleSignOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
@@ -68,8 +49,7 @@ export default function Header() {
     <header className="site-header">
       <div className="nav-shell">
         <Link className="brand" to="/" aria-label={`${brandName} home`} onClick={closeMenu}>
-          <span className="brand-mark"><span /></span>
-          <span>{brandName}<span className="brand-period">.</span></span>
+          <img className="brand-logo" src="/images/nextech-logo.png" alt="" />
         </Link>
         <button
           className="menu-toggle"
@@ -115,17 +95,10 @@ export default function Header() {
             </>
           ) : (
             <>
-              <button
-                className="nav-login"
-                type="button"
-                onClick={handleSignIn}
-                disabled={signingIn}
-                aria-busy={signingIn}
-              >
-                {signingIn ? "Connecting…" : "Login"}
-              </button>
-              {signInError && <span className="nav-auth-error" role="alert">{signInError}</span>}
-              <Link className="market-button market-button-primary nav-signup" to="/seller/register" onClick={closeMenu}>
+              <Link className="nav-login" to="/login" onClick={closeMenu}>
+                Login
+              </Link>
+              <Link className="market-button market-button-primary nav-signup" to="/register" onClick={closeMenu}>
                 Sign Up <ArrowUpRight size={14} />
               </Link>
             </>

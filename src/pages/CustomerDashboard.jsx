@@ -17,7 +17,6 @@ import {
   Settings,
   ShoppingBag,
   Star,
-  Store,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -224,7 +223,7 @@ function CustomerServiceCard({ service, onRemove }) {
         <img src={service.image} alt="" />
       </Link>
       <div className="dashboard-service-copy">
-        <span>{service.ownerUsername ? "Seller preview" : "Sample listing"} · {service.category}</span>
+        <span>NexTech service · {service.category}</span>
         <h3><Link to={`/services/${service.id}`}>{service.title}</Link></h3>
         <p>{service.seller}</p>
         <strong>From PKR {new Intl.NumberFormat("en-PK").format(service.price)}</strong>
@@ -521,7 +520,7 @@ export default function CustomerDashboard() {
   const { orderId } = useParams();
   const { user, loading: authLoading, profilePictureUrl } = useAuth();
   const {
-    allServices,
+    services,
     savedServiceIds,
     removeSavedService,
     recentlyViewedServiceIds,
@@ -709,12 +708,12 @@ export default function CustomerDashboard() {
   }, [orderId, user?.id, authLoading, orderDetailLoadAttempt]);
 
   const savedServices = useMemo(
-    () => savedServiceIds.map((id) => allServices.find((service) => service.id === id)).filter(Boolean),
-    [allServices, savedServiceIds],
+    () => savedServiceIds.map((id) => services.find((service) => service.id === id)).filter(Boolean),
+    [services, savedServiceIds],
   );
   const recentlyViewed = useMemo(
-    () => recentlyViewedServiceIds.map((id) => allServices.find((service) => service.id === id)).filter(Boolean),
-    [allServices, recentlyViewedServiceIds],
+    () => recentlyViewedServiceIds.map((id) => services.find((service) => service.id === id)).filter(Boolean),
+    [services, recentlyViewedServiceIds],
   );
   const effectiveOrderStatus = activeSection === "active-orders"
     ? "active"
@@ -1025,11 +1024,6 @@ export default function CustomerDashboard() {
             <Link className="dashboard-quick-action" to="/customer/profile">
               <span><PencilLine size={17} /></span>
               <strong>Edit Profile</strong>
-              <ArrowRight size={16} />
-            </Link>
-            <Link className="dashboard-quick-action" to="/seller">
-              <span><Store size={17} /></span>
-              <strong>Become a Seller</strong>
               <ArrowRight size={16} />
             </Link>
           </div>

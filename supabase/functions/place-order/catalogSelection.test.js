@@ -84,3 +84,54 @@ test("rejects a service with no configured price instead of treating it as free"
   assert.equal(result.status, 400);
   assert.equal(result.value, null);
 });
+
+test("rejects a package whose billing period does not match its service", () => {
+  const result = resolveOrderCatalogSelection({
+    service: { ...activeService, base_price: 5000, billing_period: "monthly" },
+    packageId: "basic",
+    servicePackage: {
+      id: "basic",
+      service_id: "service-a",
+      name: "Basic",
+      price: 5000,
+      currency: "PKR",
+      is_active: true,
+      billing_period: "one_time",
+    },
+  });
+  assert.equal(result.status, 409);
+  assert.equal(result.value, null);
+});
+
+test("accepts a package whose billing period matches its service", () => {
+  const result = resolveOrderCatalogSelection({
+    service: { ...activeService, billing_period: "monthly" },
+    packageId: "standard",
+    servicePackage: {
+      id: "standard",
+      service_id: "service-a",
+      name: "Standard",
+      price: 12000,
+      currency: "PKR",
+      is_active: true,
+      billing_period: "monthly",
+    },
+  });
+  assert.deepEqual(result.value, { packageName: "Standard", price: 12000, currency: "PKR" });
+});
+
+test("treats a missing billing period on either side as one_time", () => {
+  const result = resolveOrderCatalogSelection({
+    service: { ...activeService, billing_period: "one_time" },
+    packageId: "basic",
+    servicePackage: {
+      id: "basic",
+      service_id: "service-a",
+      name: "Basic",
+      price: 5000,
+      currency: "PKR",
+      is_active: true,
+    },
+  });
+  assert.deepEqual(result.value, { packageName: "Basic", price: 5000, currency: "PKR" });
+});

@@ -196,7 +196,7 @@ export default function ForgotPassword() {
           )}
         </form>
         <div className="seller-login-actions">
-          <Link className="market-button market-button-outline" to="/seller/login">Back to log in</Link>
+          <Link className="market-button market-button-outline" to="/login">Back to log in</Link>
         </div>
       </div>
     </main>

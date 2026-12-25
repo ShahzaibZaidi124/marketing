@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
-  FolderKanban,
   LayoutDashboard,
   Loader2,
   Menu,
@@ -18,7 +17,6 @@ import {
   Shield,
   ShoppingBag,
   Star,
-  Store,
   Trash2,
   UserRound,
   X,
@@ -34,10 +32,35 @@ import {
   getAdminCustomerDirectoryErrorMessage,
 } from "../lib/adminCustomerDirectory.js";
 import {
+  billingPeriods,
+  createService,
+  createServicePackage,
+  deleteService,
+  deleteServicePackage,
+  duplicatePackageNameError,
+  duplicateServiceNameError,
   filterAdminServices,
-  getAdminServicesDirectory,
-  getAdminServicesDirectoryErrorMessage,
-} from "../lib/adminServicesDirectory.js";
+  formatFeatures,
+  getAdminServiceCatalog,
+  getAdminServiceCatalogErrorMessage,
+  getAdminServicePackagesDirectory,
+  getDeletePackageErrorMessage,
+  getDeleteServiceErrorMessage,
+  getSavePackageErrorMessage,
+  getSaveServiceErrorMessage,
+  maximumDeliveryDays,
+  maximumPackageDescriptionLength,
+  maximumPackageNameLength,
+  maximumRevisions,
+  maximumServiceDescriptionLength,
+  maximumServiceNameLength,
+  packagesForService,
+  parseFeatures,
+  supportLevels,
+  updateService,
+  updateServicePackage,
+} from "../lib/adminServiceCatalog.js";
+import { formatBillingPeriod } from "../lib/serviceCatalogDisplay.js";
 import {
   filterAdminOrders,
   getAdminOrdersDirectory,
@@ -58,21 +81,6 @@ import {
   getAdminReportsDirectory,
   getAdminReportsDirectoryErrorMessage,
 } from "../lib/adminReportsDirectory.js";
-import {
-  createServiceCategory,
-  deleteServiceCategory,
-  duplicateCategoryNameError,
-  filterServiceCategories,
-  getAdminServiceCategories,
-  getDeleteCategoryErrorMessage,
-  getSaveCategoryErrorMessage,
-  getServiceCategoriesErrorMessage,
-  maximumCategoryDescriptionLength,
-  maximumCategoryIconNameLength,
-  maximumCategoryNameLength,
-  reassignServiceCategory,
-  updateServiceCategory,
-} from "../lib/serviceCategories.js";
 import {
   getPlatformSettings,
   getPlatformSettingsErrorMessage,
@@ -105,12 +113,10 @@ const navigation = [
   { key: "overview", label: "Overview", Icon: LayoutDashboard },
   { key: "messages", label: "Messages", Icon: MessageCircle },
   { key: "users", label: "Users", Icon: UserRound },
-  { key: "sellers", label: "Sellers", Icon: Store },
   { key: "services", label: "Services", Icon: BriefcaseBusiness },
   { key: "orders", label: "Orders", Icon: ShoppingBag },
   { key: "reviews", label: "Reviews", Icon: Star },
   { key: "reports", label: "Reports", Icon: ClipboardList },
-  { key: "categories", label: "Categories", Icon: FolderKanban },
   { key: "settings", label: "Platform settings", Icon: Settings },
   { key: "activity", label: "Activity log", Icon: Activity },
 ];
@@ -138,10 +144,6 @@ const reviewStatusOptions = ["all", ...adminReviewStatuses];
 // / rejected (pending and reviewing are the open states).
 const reportStatusOptions = ["all", ...adminReportStatuses];
 
-// The only status filter the live categories directory supports: the real
-// is_active column, whose values are active / inactive.
-const categoryStatusOptions = ["all", "active", "inactive"];
-
 function formatStatus(status) {
   return status === "published" ? "Published" : status.charAt(0).toUpperCase() + status.slice(1);
 }
@@ -149,7 +151,7 @@ function formatStatus(status) {
 function EmptyState({ title, children }) {
   return (
     <div className="admin-empty">
-      <span><FolderKanban size={20} /></span>
+      <span><BriefcaseBusiness size={20} /></span>
       <h3>{title}</h3>
       <p>{children}</p>
     </div>
@@ -180,17 +182,27 @@ function AdminDashboard() {
   const [serviceStatusFilter, setServiceStatusFilter] = useState("all");
   const [profileOpen, setProfileOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [categories, setCategories] = useState([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(false);
-  const [categoriesError, setCategoriesError] = useState("");
-  const [categoriesRefreshKey, setCategoriesRefreshKey] = useState(0);
-  const [categoryStatusFilter, setCategoryStatusFilter] = useState("all");
-  const [categoryForm, setCategoryForm] = useState({ id: "", name: "", description: "", iconName: "", active: true });
-  const [categorySaving, setCategorySaving] = useState(false);
-  const [categoryFormError, setCategoryFormError] = useState("");
-  const [categoryBusyId, setCategoryBusyId] = useState("");
-  const [reassignSource, setReassignSource] = useState(null);
-  const [reassignTargetId, setReassignTargetId] = useState("");
+  const [servicePackages, setServicePackages] = useState([]);
+  const [serviceForm, setServiceForm] = useState({ id: "", name: "", description: "", price: "", billingPeriod: "one_time", active: true });
+  const [serviceSaving, setServiceSaving] = useState(false);
+  const [serviceFormError, setServiceFormError] = useState("");
+  const [serviceBusyId, setServiceBusyId] = useState("");
+  const [packageForm, setPackageForm] = useState({
+    serviceId: "",
+    id: "",
+    name: "",
+    description: "",
+    price: "",
+    deliveryDays: "",
+    revisions: "",
+    supportLevel: "Standard",
+    billingPeriod: "one_time",
+    features: "",
+    active: true,
+  });
+  const [packageSaving, setPackageSaving] = useState(false);
+  const [packageFormError, setPackageFormError] = useState("");
+  const [packageBusyId, setPackageBusyId] = useState("");
   const [settings, setSettings] = useState({
     websiteName: "",
     websiteDescription: "",
@@ -289,17 +301,19 @@ function AdminDashboard() {
     return () => { active = false; };
   }, [activeSection, user, authLoading, customersRefreshKey]);
 
-  // The Services section is a live, read-only catalog directory. An approved
-  // admin can only read ACTIVE services through RLS (the owner-only policy exposes
-  // the rest), so the list comes from the read-only admin_services_directory()
-  // RPC, which authorizes the caller with has_admin_access() and returns only the
-  // catalog display fields.
+  // The Services section is the live, editable catalog. An approved admin can
+  // only read ACTIVE services through RLS (the owner-only policy exposes the
+  // rest), so both the catalog and the flat package directory come from
+  // has_admin_access()-gated RPCs. Every create, update, activate and delete is
+  // also an RPC: the browser never writes a table and never sends a row id for a
+  // new service or package.
   useEffect(() => {
     if (activeSection !== "services") return undefined;
     if (authLoading) return undefined;
 
     if (!user) {
       setServices([]);
+      setServicePackages([]);
       setServicesError("");
       setServicesLoading(false);
       return undefined;
@@ -309,9 +323,19 @@ function AdminDashboard() {
     setServicesLoading(true);
     setServicesError("");
 
-    getAdminServicesDirectory()
-      .then((data) => { if (active) { setServices(data); setServicesError(""); } })
-      .catch((error) => { if (active) { setServices([]); setServicesError(getAdminServicesDirectoryErrorMessage(error)); } })
+    Promise.all([getAdminServiceCatalog(), getAdminServicePackagesDirectory()])
+      .then(([catalog, packages]) => {
+        if (!active) return;
+        setServices(catalog);
+        setServicePackages(packages);
+        setServicesError("");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setServices([]);
+        setServicePackages([]);
+        setServicesError(getAdminServiceCatalogErrorMessage(error));
+      })
       .finally(() => { if (active) setServicesLoading(false); });
 
     return () => { active = false; };
@@ -437,32 +461,6 @@ function AdminDashboard() {
     return () => { active = false; };
   }, [activeSection, user, authLoading, activityRefreshKey, activityActionFilter, activityActorRoleFilter, activityLimit]);
 
-  // The Categories section is a live, editable directory. Authenticated users can
-  // read active categories; inactive rows and every write stay behind
-  // has_admin_access()-gated RPCs. The browser never sends a role or a new row id.
-  useEffect(() => {
-    if (activeSection !== "categories") return undefined;
-    if (authLoading) return undefined;
-
-    if (!user) {
-      setCategories([]);
-      setCategoriesError("");
-      setCategoriesLoading(false);
-      return undefined;
-    }
-
-    let active = true;
-    setCategoriesLoading(true);
-    setCategoriesError("");
-
-    getAdminServiceCategories()
-      .then((data) => { if (active) { setCategories(data); setCategoriesError(""); } })
-      .catch((error) => { if (active) { setCategories([]); setCategoriesError(getServiceCategoriesErrorMessage(error)); } })
-      .finally(() => { if (active) setCategoriesLoading(false); });
-
-    return () => { active = false; };
-  }, [activeSection, user, authLoading, categoriesRefreshKey]);
-
   // Platform settings are a live, owner-only record. The read RPC is gated on the
   // server by public.is_owner(), so the load is skipped until this dashboard has
   // confirmed the viewer is the owner — an approved admin never triggers a
@@ -542,15 +540,9 @@ function AdminDashboard() {
     [reports, search, reportStatusFilter],
   );
 
-  const filteredCategoriesList = useMemo(
-    () => filterServiceCategories(categories, { query: search, status: categoryStatusFilter }),
-    [categories, search, categoryStatusFilter],
-  );
-
-  // Overview, Users, Services, Orders, Reviews, Reports, Categories and Activity
-  // log are backed by live server data (Categories is also editable), and Platform
-  // settings is a live owner-only record; the remaining sections are still browser
-  // previews.
+  // Overview, Users, Services (also editable), Orders, Reviews, Reports and the
+  // Activity log are backed by live server data, and Platform settings is a live
+  // owner-only record; the remaining sections are still browser previews.
   const isPreviewSection = !isMessagesSection
     && activeSection !== "overview"
     && activeSection !== "users"
@@ -558,7 +550,6 @@ function AdminDashboard() {
     && activeSection !== "orders"
     && activeSection !== "reviews"
     && activeSection !== "reports"
-    && activeSection !== "categories"
     && activeSection !== "settings"
     && activeSection !== "activity";
 
@@ -569,112 +560,262 @@ function AdminDashboard() {
     { key: "orders", label: "Total orders", Icon: ShoppingBag, hint: "All customer orders", value: overview?.totalOrders },
   ];
 
-  const resetCategoryForm = () => {
-    setCategoryForm({ id: "", name: "", description: "", iconName: "", active: true });
-    setCategoryFormError("");
+  const resetServiceForm = () => {
+    setServiceForm({ id: "", name: "", description: "", price: "", billingPeriod: "one_time", active: true });
+    setServiceFormError("");
   };
 
-  const saveCategory = async (event) => {
+  const resetPackageForm = () => {
+    setPackageForm({
+      serviceId: "",
+      id: "",
+      name: "",
+      description: "",
+      price: "",
+      deliveryDays: "",
+      revisions: "",
+      supportLevel: "Standard",
+      billingPeriod: "one_time",
+      features: "",
+      active: true,
+    });
+    setPackageFormError("");
+  };
+
+  // Create or update one official service. The client check is a fast, friendly
+  // message; the RPC re-validates every value and derives the slug id on the
+  // server, so the browser never chooses an id.
+  const saveService = async (event) => {
     event.preventDefault();
-    if (categorySaving) return;
-    const duplicateError = duplicateCategoryNameError(categories, {
-      name: categoryForm.name,
-      id: categoryForm.id,
+    if (serviceSaving) return;
+
+    const duplicateError = duplicateServiceNameError(services, { name: serviceForm.name, id: serviceForm.id });
+    if (duplicateError) {
+      setServiceFormError(duplicateError);
+      return;
+    }
+
+    setServiceFormError("");
+    setServiceSaving(true);
+
+    try {
+      if (serviceForm.id) {
+        const updated = await updateService({
+          id: serviceForm.id,
+          name: serviceForm.name,
+          description: serviceForm.description,
+          price: serviceForm.price,
+          billingPeriod: serviceForm.billingPeriod,
+          active: serviceForm.active,
+        });
+        setNotice(`Service “${updated?.name || serviceForm.name}” updated on the server.`);
+      } else {
+        const created = await createService({
+          name: serviceForm.name,
+          description: serviceForm.description,
+          price: serviceForm.price,
+          billingPeriod: serviceForm.billingPeriod,
+          active: serviceForm.active,
+        });
+        setNotice(`Service “${created?.name || serviceForm.name}” added on the server.`);
+      }
+      resetServiceForm();
+      setServicesRefreshKey((current) => current + 1);
+    } catch (error) {
+      setServiceFormError(getSaveServiceErrorMessage(error));
+    } finally {
+      setServiceSaving(false);
+    }
+  };
+
+  const editService = (service) => {
+    setServiceFormError("");
+    setServiceForm({
+      id: service.id,
+      name: service.name,
+      description: service.description,
+      price: service.price === null ? "" : String(service.price),
+      billingPeriod: service.billingPeriod,
+      active: service.active !== false,
+    });
+  };
+
+  // Activate / deactivate without leaving the list. The unchanged values are sent
+  // back as-is so the update stays a whole-row write.
+  const toggleServiceActive = async (service) => {
+    setServiceBusyId(service.id);
+    setServiceFormError("");
+    try {
+      await updateService({
+        id: service.id,
+        name: service.name,
+        description: service.description,
+        price: service.price,
+        billingPeriod: service.billingPeriod,
+        active: service.active !== true,
+      });
+      setNotice(`Service “${service.name}” ${service.active ? "deactivated" : "activated"} on the server.`);
+      setServicesRefreshKey((current) => current + 1);
+    } catch (error) {
+      setServiceFormError(getSaveServiceErrorMessage(error));
+    } finally {
+      setServiceBusyId("");
+    }
+  };
+
+  const performDeleteService = async (service) => {
+    if (!window.confirm(`Delete the service “${service.name}”? This cannot be undone.`)) return;
+
+    setServiceBusyId(service.id);
+    setServiceFormError("");
+    try {
+      await deleteService(service.id);
+      if (serviceForm.id === service.id) resetServiceForm();
+      setNotice(`Service “${service.name}” deleted on the server.`);
+      setServicesRefreshKey((current) => current + 1);
+    } catch (error) {
+      setServiceFormError(getDeleteServiceErrorMessage(error));
+    } finally {
+      setServiceBusyId("");
+    }
+  };
+
+  // A service that still has packages cannot be deleted (the RPC refuses and the
+  // foreign key backs it up), so the message explains what to remove first.
+  const removeService = (service) => {
+    setServiceFormError("");
+    if (service.packageCount > 0) {
+      setServiceFormError(`“${service.name}” still has ${service.packageCount} package${service.packageCount === 1 ? "" : "s"}. Delete its packages before deleting the service.`);
+      return;
+    }
+    performDeleteService(service);
+  };
+
+  // Opens the package form pre-assigned to one service and matching its billing
+  // period, so a monthly service never gets a one-time package by accident.
+  const startAddPackage = (service) => {
+    setPackageFormError("");
+    setPackageForm({
+      serviceId: service.id,
+      id: "",
+      name: "",
+      description: "",
+      price: "",
+      deliveryDays: "",
+      revisions: "",
+      supportLevel: "Standard",
+      billingPeriod: service.billingPeriod,
+      features: "",
+      active: true,
+    });
+  };
+
+  // Create or update one package. Features are entered one per line and sent to
+  // the RPC as an array; the RPC re-validates the whole row.
+  const savePackage = async (event) => {
+    event.preventDefault();
+    if (packageSaving) return;
+
+    const duplicateError = duplicatePackageNameError(servicePackages, {
+      name: packageForm.name,
+      id: packageForm.id,
+      serviceId: packageForm.serviceId,
     });
     if (duplicateError) {
-      setCategoryFormError(duplicateError);
+      setPackageFormError(duplicateError);
       return;
     }
 
-    setCategoryFormError("");
-    setCategorySaving(true);
+    setPackageFormError("");
+    setPackageSaving(true);
+
+    const draft = {
+      serviceId: packageForm.serviceId,
+      name: packageForm.name,
+      description: packageForm.description,
+      price: packageForm.price,
+      deliveryDays: packageForm.deliveryDays,
+      revisions: packageForm.revisions,
+      supportLevel: packageForm.supportLevel,
+      billingPeriod: packageForm.billingPeriod,
+      features: parseFeatures(packageForm.features),
+      active: packageForm.active,
+    };
 
     try {
-      if (categoryForm.id) {
-        const updated = await updateServiceCategory({
-          id: categoryForm.id,
-          name: categoryForm.name,
-          description: categoryForm.description,
-          iconName: categoryForm.iconName,
-          active: categoryForm.active,
-        });
-        setNotice(`Category “${updated?.name || categoryForm.name}” updated on the server.`);
+      if (packageForm.id) {
+        const updated = await updateServicePackage({ ...draft, id: packageForm.id });
+        setNotice(`Package “${updated?.name || packageForm.name}” updated on the server.`);
       } else {
-        const created = await createServiceCategory({
-          name: categoryForm.name,
-          description: categoryForm.description,
-          iconName: categoryForm.iconName,
-        });
-        setNotice(`Category “${created?.name || categoryForm.name}” added on the server.`);
+        const created = await createServicePackage(draft);
+        setNotice(`Package “${created?.name || packageForm.name}” added on the server.`);
       }
-      resetCategoryForm();
-      setCategoriesRefreshKey((current) => current + 1);
+      resetPackageForm();
+      setServicesRefreshKey((current) => current + 1);
     } catch (error) {
-      setCategoryFormError(getSaveCategoryErrorMessage(error));
+      setPackageFormError(getSavePackageErrorMessage(error));
     } finally {
-      setCategorySaving(false);
+      setPackageSaving(false);
     }
   };
 
-  const editCategory = (category) => {
-    setCategoryFormError("");
-    setReassignSource(null);
-    setCategoryForm({
-      id: category.id,
-      name: category.name,
-      description: category.description,
-      iconName: category.iconName,
-      active: category.active !== false,
+  const editPackage = (servicePackage) => {
+    setPackageFormError("");
+    setPackageForm({
+      serviceId: servicePackage.serviceId,
+      id: servicePackage.id,
+      name: servicePackage.name,
+      description: servicePackage.description,
+      price: servicePackage.price === null ? "" : String(servicePackage.price),
+      deliveryDays: String(servicePackage.deliveryDays),
+      revisions: String(servicePackage.revisions),
+      supportLevel: servicePackage.supportLevel,
+      billingPeriod: servicePackage.billingPeriod,
+      features: formatFeatures(servicePackage.features),
+      active: servicePackage.active !== false,
     });
   };
 
-  const performDeleteCategory = async (category) => {
-    if (!window.confirm(`Delete the category “${category.name}”? This cannot be undone.`)) return;
-
-    setCategoryBusyId(category.id);
-    setCategoryFormError("");
+  const togglePackageActive = async (servicePackage) => {
+    setPackageBusyId(servicePackage.id);
+    setPackageFormError("");
     try {
-      await deleteServiceCategory(category.id);
-      if (categoryForm.id === category.id) resetCategoryForm();
-      setNotice(`Category “${category.name}” deleted on the server.`);
-      setCategoriesRefreshKey((current) => current + 1);
+      await updateServicePackage({
+        serviceId: servicePackage.serviceId,
+        id: servicePackage.id,
+        name: servicePackage.name,
+        description: servicePackage.description,
+        price: servicePackage.price,
+        deliveryDays: servicePackage.deliveryDays,
+        revisions: servicePackage.revisions,
+        supportLevel: servicePackage.supportLevel,
+        billingPeriod: servicePackage.billingPeriod,
+        features: servicePackage.features,
+        active: servicePackage.active !== true,
+      });
+      setNotice(`Package “${servicePackage.name}” ${servicePackage.active ? "deactivated" : "activated"} on the server.`);
+      setServicesRefreshKey((current) => current + 1);
     } catch (error) {
-      setCategoryFormError(getDeleteCategoryErrorMessage(error));
+      setPackageFormError(getSavePackageErrorMessage(error));
     } finally {
-      setCategoryBusyId("");
+      setPackageBusyId("");
     }
   };
 
-  // A category that still has services cannot be deleted (the RPC refuses and the
-  // ON DELETE RESTRICT foreign key backs it up), so the admin is offered a
-  // reassignment step: move the services, then delete.
-  const deleteCategory = (category) => {
-    setCategoryFormError("");
-    if (category.serviceCount > 0) {
-      setReassignSource(category);
-      setReassignTargetId("");
-      return;
-    }
-    performDeleteCategory(category);
-  };
+  const removePackage = async (servicePackage) => {
+    if (!window.confirm(`Delete the package “${servicePackage.name}”? This cannot be undone.`)) return;
 
-  const reassignAndDelete = async () => {
-    if (!reassignSource || !reassignTargetId) return;
-
-    setCategoryBusyId(reassignSource.id);
-    setCategoryFormError("");
+    setPackageBusyId(servicePackage.id);
+    setPackageFormError("");
     try {
-      const moved = await reassignServiceCategory({ fromId: reassignSource.id, toId: reassignTargetId });
-      await deleteServiceCategory(reassignSource.id);
-      if (categoryForm.id === reassignSource.id) resetCategoryForm();
-      setNotice(`Moved ${moved} service${moved === 1 ? "" : "s"} and deleted “${reassignSource.name}”.`);
-      setReassignSource(null);
-      setReassignTargetId("");
-      setCategoriesRefreshKey((current) => current + 1);
+      await deleteServicePackage({ serviceId: servicePackage.serviceId, id: servicePackage.id });
+      if (packageForm.id === servicePackage.id) resetPackageForm();
+      setNotice(`Package “${servicePackage.name}” deleted on the server.`);
+      setServicesRefreshKey((current) => current + 1);
     } catch (error) {
-      setCategoryFormError(getDeleteCategoryErrorMessage(error));
+      setPackageFormError(getDeletePackageErrorMessage(error));
     } finally {
-      setCategoryBusyId("");
+      setPackageBusyId("");
     }
   };
 
@@ -705,16 +846,11 @@ function AdminDashboard() {
     }
   };
 
-  const unavailableSections = {
-    sellers: ["Seller management", "Seller profiles and application decisions are not available without an account and seller-application backend."],
-  };
-
   return (
     <main className="admin-shell">
       <aside className={`admin-sidebar${sidebarOpen ? " open" : ""}`}>
         <Link className="admin-brand" to="/" aria-label="NexTech home">
-          <span className="brand-mark"><span /></span>
-          <span>NexTech<span className="brand-period">.</span></span>
+          <img className="admin-brand-logo" src="/images/nextech-logo.png" alt="" />
         </Link>
         <div className="admin-side-label">WORKSPACE</div>
         <nav className="admin-navigation" aria-label="Admin dashboard navigation">
@@ -789,20 +925,18 @@ function AdminDashboard() {
                   : activeSection === "users"
                     ? "Verified customer accounts read from the server. Account status is not tracked, so the real account role is shown."
                     : activeSection === "services"
-                      ? "Live services read from the server for the owner and approved admins. This catalog view is read-only."
+                      ? "The official NexTech catalog, stored on the server. The owner and approved admins can add, edit, activate, deactivate and delete the services and packages customers order."
                       : activeSection === "orders"
                         ? "Live orders read from the server for the owner and approved admins. Client identity and client-written details are never shown, and this view is read-only."
                         : activeSection === "reviews"
                           ? "Live customer reviews read from the server for the owner and approved admins. Reviewer and moderator identities are never shown, and this view is read-only."
                           : activeSection === "reports"
                             ? "Live customer reports read from the server for the owner and approved admins. Reporter identity and personal information are never shown, and this view is read-only."
-                            : activeSection === "categories"
-                              ? "Live service categories stored on the server for the owner and approved admins. Changes here appear in the customer-facing service editor."
-                              : activeSection === "settings"
-                                ? "These values are stored on the server and shown on the public website. Only the verified owner can read or change them."
-                                : activeSection === "activity"
-                                  ? "Records of administrative actions, written on the server as each action happens and read here for the owner and approved admins. Only the action, the actor's role and the time are shown."
-                                  : "Manage your marketplace preview and review platform activity."}</p>
+                            : activeSection === "settings"
+                              ? "These values are stored on the server and shown on the public website. Only the verified owner can read or change them."
+                              : activeSection === "activity"
+                                ? "Records of administrative actions, written on the server as each action happens and read here for the owner and approved admins. Only the action, the actor's role and the time are shown."
+                                : "Manage your marketplace preview and review platform activity."}</p>
             </div>
             {isPreviewSection && <div className="admin-status-chip"><span /> Demo mode</div>}
           </div>
@@ -933,18 +1067,70 @@ function AdminDashboard() {
             </section>
           )}
 
-          {unavailableSections[activeSection] && (
-            <section className="admin-panel">
-              <AdminPageHeading eyebrow="DATA SOURCE UNAVAILABLE" title={unavailableSections[activeSection][0]} />
-              <EmptyState title="No account data connected">{unavailableSections[activeSection][1]}</EmptyState>
-            </section>
-          )}
-
           {activeSection === "services" && (
             <section className="admin-panel">
               <AdminPageHeading eyebrow="SERVICE CATALOG" title="Services">
-                Live services, read from the server for the owner and approved admins. This directory stays read-only and shows the catalog fields the services directory returns.
+                The official NexTech catalog, stored on the server. Add, edit, activate, deactivate and delete the services and packages customers order. Customers only ever see active services and active packages.
               </AdminPageHeading>
+
+              <form className="admin-form" onSubmit={saveService}>
+                <label>Service name<input required maxLength={maximumServiceNameLength} value={serviceForm.name} onChange={(event) => setServiceForm((current) => ({ ...current, name: event.target.value }))} /></label>
+                <label>Base price (PKR)<input required type="number" min="0" step="1" value={serviceForm.price} onChange={(event) => setServiceForm((current) => ({ ...current, price: event.target.value }))} /></label>
+                <label>Billing period
+                  <select value={serviceForm.billingPeriod} onChange={(event) => setServiceForm((current) => ({ ...current, billingPeriod: event.target.value }))}>
+                    {billingPeriods.map((period) => (<option value={period} key={period}>{formatBillingPeriod(period)}</option>))}
+                  </select>
+                </label>
+                <label>Description<input maxLength={maximumServiceDescriptionLength} value={serviceForm.description} onChange={(event) => setServiceForm((current) => ({ ...current, description: event.target.value }))} placeholder="Optional" /></label>
+                <label className="admin-checkbox-field">
+                  <input type="checkbox" checked={serviceForm.active} onChange={(event) => setServiceForm((current) => ({ ...current, active: event.target.checked }))} />
+                  <span>Active (visible to customers)</span>
+                </label>
+                <div className="admin-form-actions">
+                  <button className="admin-primary-button" type="submit" disabled={serviceSaving}>
+                    {serviceSaving ? "Saving…" : serviceForm.id ? "Update service" : "Add service"}
+                  </button>
+                  {serviceForm.id && <button className="admin-secondary-button" type="button" onClick={resetServiceForm}>Cancel edit</button>}
+                </div>
+                {serviceFormError && <span className="seller-field-error" role="alert">{serviceFormError}</span>}
+              </form>
+
+              {packageForm.serviceId && (
+                <form className="admin-form" onSubmit={savePackage}>
+                  <label>Service
+                    <select value={packageForm.serviceId} disabled={Boolean(packageForm.id)} onChange={(event) => setPackageForm((current) => ({ ...current, serviceId: event.target.value }))}>
+                      {services.map((service) => (<option value={service.id} key={service.id}>{service.name}</option>))}
+                    </select>
+                  </label>
+                  <label>Package name<input required maxLength={maximumPackageNameLength} value={packageForm.name} onChange={(event) => setPackageForm((current) => ({ ...current, name: event.target.value }))} /></label>
+                  <label>Price (PKR)<input required type="number" min="0" step="1" value={packageForm.price} onChange={(event) => setPackageForm((current) => ({ ...current, price: event.target.value }))} /></label>
+                  <label>Delivery days<input required type="number" min="0" max={maximumDeliveryDays} step="1" value={packageForm.deliveryDays} onChange={(event) => setPackageForm((current) => ({ ...current, deliveryDays: event.target.value }))} /></label>
+                  <label>Revisions<input required type="number" min="0" max={maximumRevisions} step="1" value={packageForm.revisions} onChange={(event) => setPackageForm((current) => ({ ...current, revisions: event.target.value }))} /></label>
+                  <label>Support level
+                    <select value={packageForm.supportLevel} onChange={(event) => setPackageForm((current) => ({ ...current, supportLevel: event.target.value }))}>
+                      {supportLevels.map((level) => (<option value={level} key={level}>{level}</option>))}
+                    </select>
+                  </label>
+                  <label>Billing period
+                    <select value={packageForm.billingPeriod} onChange={(event) => setPackageForm((current) => ({ ...current, billingPeriod: event.target.value }))}>
+                      {billingPeriods.map((period) => (<option value={period} key={period}>{formatBillingPeriod(period)}</option>))}
+                    </select>
+                  </label>
+                  <label>Description<input maxLength={maximumPackageDescriptionLength} value={packageForm.description} onChange={(event) => setPackageForm((current) => ({ ...current, description: event.target.value }))} placeholder="Optional" /></label>
+                  <label>Features (one per line)<textarea rows={4} value={packageForm.features} onChange={(event) => setPackageForm((current) => ({ ...current, features: event.target.value }))} placeholder={"What is included\nAnother included item"} /></label>
+                  <label className="admin-checkbox-field">
+                    <input type="checkbox" checked={packageForm.active} onChange={(event) => setPackageForm((current) => ({ ...current, active: event.target.checked }))} />
+                    <span>Active (visible to customers)</span>
+                  </label>
+                  <div className="admin-form-actions">
+                    <button className="admin-primary-button" type="submit" disabled={packageSaving}>
+                      {packageSaving ? "Saving…" : packageForm.id ? "Update package" : "Add package"}
+                    </button>
+                    <button className="admin-secondary-button" type="button" onClick={resetPackageForm}>Cancel</button>
+                  </div>
+                  {packageFormError && <span className="seller-field-error" role="alert">{packageFormError}</span>}
+                </form>
+              )}
 
               <div className="admin-filter-row" role="group" aria-label="Filter services by status">
                 {serviceStatusOptions.map((status) => (
@@ -959,7 +1145,7 @@ function AdminDashboard() {
                 ))}
               </div>
 
-              <div className="admin-filter-row" role="group" aria-label="Services directory actions">
+              <div className="admin-filter-row" role="group" aria-label="Services catalog actions">
                 <button
                   type="button"
                   className="admin-secondary-button"
@@ -973,28 +1159,70 @@ function AdminDashboard() {
               {servicesLoading && (
                 <div className="admin-action-notice" role="status" aria-live="polite">
                   <Loader2 size={16} />
-                  Loading the services directory from the server…
+                  Loading the service catalog from the server…
                 </div>
               )}
 
               {!servicesLoading && servicesError && (
                 <div className="admin-security-notice" role="alert">
                   <AlertTriangle size={17} />
-                  <p><strong>Services directory unavailable.</strong> {servicesError}</p>
+                  <p><strong>Service catalog unavailable.</strong> {servicesError}</p>
                 </div>
               )}
 
               {!servicesLoading && !servicesError && (filteredServicesList.length ? (
                 <div className="admin-activity-list">
-                  {filteredServicesList.map((service) => (
-                    <div className="admin-activity-row" key={service.id}>
-                      <span><BriefcaseBusiness size={15} /></span>
-                      <div>
-                        <strong>{service.name || "Untitled service"}</strong>
-                        <small>{service.active ? "Active" : "Inactive"} · {formatClientOrderPrice(service.price, service.currency)} · Created {formatClientOrderDate(service.createdAt)}</small>
-                      </div>
-                    </div>
-                  ))}
+                  {filteredServicesList.map((service) => {
+                    const ownPackages = packagesForService(servicePackages, service.id);
+                    return (
+                      <article className="admin-category-row" key={service.id}>
+                        <span className="admin-category-icon"><BriefcaseBusiness size={16} /></span>
+                        <div>
+                          <strong>{service.name || "Untitled service"}</strong>
+                          <small>{[
+                            service.active ? "Active" : "Inactive",
+                            formatBillingPeriod(service.billingPeriod),
+                            formatClientOrderPrice(service.price, service.currency),
+                            `${ownPackages.length} package${ownPackages.length === 1 ? "" : "s"}`,
+                          ].join(" · ")}</small>
+                          {service.description && <small>{service.description}</small>}
+
+                          {ownPackages.length ? (
+                            <div className="admin-activity-list">
+                              {ownPackages.map((servicePackage) => (
+                                <div className="admin-category-row" key={servicePackage.id}>
+                                  <div>
+                                    <strong>{servicePackage.name || "Untitled package"}</strong>
+                                    <small>{[
+                                      servicePackage.active ? "Active" : "Inactive",
+                                      formatClientOrderPrice(servicePackage.price, servicePackage.currency),
+                                      formatBillingPeriod(servicePackage.billingPeriod),
+                                      `${servicePackage.deliveryDays} day${servicePackage.deliveryDays === 1 ? "" : "s"}`,
+                                      `${servicePackage.revisions} revision${servicePackage.revisions === 1 ? "" : "s"}`,
+                                      servicePackage.supportLevel,
+                                    ].join(" · ")}</small>
+                                  </div>
+                                  <button type="button" onClick={() => editPackage(servicePackage)}>Edit</button>
+                                  <button type="button" onClick={() => togglePackageActive(servicePackage)} disabled={packageBusyId === servicePackage.id}>
+                                    {servicePackage.active ? "Deactivate" : "Activate"}
+                                  </button>
+                                  <button type="button" className="danger" onClick={() => removePackage(servicePackage)} disabled={packageBusyId === servicePackage.id} aria-label={`Delete ${servicePackage.name}`}><Trash2 size={14} /></button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <small>No packages yet. Add at least one so customers can order this service.</small>
+                          )}
+                        </div>
+                        <button type="button" onClick={() => startAddPackage(service)}>Add package</button>
+                        <button type="button" onClick={() => editService(service)}>Edit</button>
+                        <button type="button" onClick={() => toggleServiceActive(service)} disabled={serviceBusyId === service.id}>
+                          {service.active ? "Deactivate" : "Activate"}
+                        </button>
+                        <button type="button" className="danger" onClick={() => removeService(service)} disabled={serviceBusyId === service.id} aria-label={`Delete ${service.name}`}><Trash2 size={14} /></button>
+                      </article>
+                    );
+                  })}
                 </div>
               ) : services.length ? (
                 <EmptyState title="No matching services">No service matches this search or status filter. Try a different term or filter.</EmptyState>
@@ -1215,120 +1443,6 @@ function AdminDashboard() {
                 <EmptyState title="No matching reports">No report matches this search or status filter. Try a different term or filter.</EmptyState>
               ) : (
                 <EmptyState title="No reports yet">No customer reports exist on the server yet.</EmptyState>
-              ))}
-            </section>
-          )}
-
-          {activeSection === "categories" && (
-            <section className="admin-panel">
-              <AdminPageHeading eyebrow="MARKETPLACE TAXONOMY" title="Categories">
-                Live service categories stored on the server. Adding, editing and deleting here updates the customer-facing service editor. Inactive categories stay hidden from customers but remain visible here.
-              </AdminPageHeading>
-
-              <form className="admin-form" onSubmit={saveCategory}>
-                <label>Category name<input required maxLength={maximumCategoryNameLength} value={categoryForm.name} onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))} /></label>
-                <label>Description<input maxLength={maximumCategoryDescriptionLength} value={categoryForm.description} onChange={(event) => setCategoryForm((current) => ({ ...current, description: event.target.value }))} placeholder="Optional" /></label>
-                <label>Icon name<input maxLength={maximumCategoryIconNameLength} value={categoryForm.iconName} onChange={(event) => setCategoryForm((current) => ({ ...current, iconName: event.target.value }))} placeholder="Optional, e.g. store" /></label>
-                {categoryForm.id && (
-                  <label className="admin-checkbox-field">
-                    <input type="checkbox" checked={categoryForm.active} onChange={(event) => setCategoryForm((current) => ({ ...current, active: event.target.checked }))} />
-                    <span>Visible to customers (active)</span>
-                  </label>
-                )}
-                <div className="admin-form-actions">
-                  <button className="admin-primary-button" type="submit" disabled={categorySaving}>
-                    {categorySaving ? "Saving…" : categoryForm.id ? "Update category" : "Add category"}
-                  </button>
-                  {categoryForm.id && <button className="admin-secondary-button" type="button" onClick={resetCategoryForm}>Cancel edit</button>}
-                </div>
-                {categoryFormError && <span className="seller-field-error" role="alert">{categoryFormError}</span>}
-              </form>
-
-              <div className="admin-filter-row" role="group" aria-label="Filter categories by status">
-                {categoryStatusOptions.map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    className={categoryStatusFilter === status ? "active" : ""}
-                    onClick={() => setCategoryStatusFilter(status)}
-                  >
-                    {status === "all" ? "All" : formatStatus(status)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="admin-filter-row" role="group" aria-label="Categories directory actions">
-                <button
-                  type="button"
-                  className="admin-secondary-button"
-                  onClick={() => setCategoriesRefreshKey((current) => current + 1)}
-                  disabled={categoriesLoading}
-                >
-                  <RefreshCw size={14} aria-hidden="true" /> {categoriesLoading ? "Refreshing…" : "Refresh"}
-                </button>
-              </div>
-
-              {reassignSource && (
-                <div className="admin-security-notice" role="alert">
-                  <AlertTriangle size={17} />
-                  <div>
-                    <p>
-                      <strong>“{reassignSource.name}” still has {reassignSource.serviceCount} service{reassignSource.serviceCount === 1 ? "" : "s"}.</strong> Choose another category to move them to, then the category will be deleted.
-                    </p>
-                    <div className="admin-form-actions">
-                      <select value={reassignTargetId} onChange={(event) => setReassignTargetId(event.target.value)} aria-label="Destination category">
-                        <option value="">Choose a destination category</option>
-                        {categories.filter((category) => category.id !== reassignSource.id).map((category) => (
-                          <option value={category.id} key={category.id}>{category.active ? category.name : `${category.name} (inactive)`}</option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="admin-primary-button"
-                        onClick={reassignAndDelete}
-                        disabled={!reassignTargetId || categoryBusyId === reassignSource.id}
-                      >
-                        {categoryBusyId === reassignSource.id ? "Moving…" : "Move services & delete"}
-                      </button>
-                      <button type="button" className="admin-secondary-button" onClick={() => { setReassignSource(null); setReassignTargetId(""); }}>Cancel</button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {categoriesLoading && (
-                <div className="admin-action-notice" role="status" aria-live="polite">
-                  <Loader2 size={16} />
-                  Loading the categories directory from the server…
-                </div>
-              )}
-
-              {!categoriesLoading && categoriesError && (
-                <div className="admin-security-notice" role="alert">
-                  <AlertTriangle size={17} />
-                  <p><strong>Categories directory unavailable.</strong> {categoriesError}</p>
-                </div>
-              )}
-
-              {!categoriesLoading && !categoriesError && (filteredCategoriesList.length ? (
-                <div className="admin-category-list">
-                  {filteredCategoriesList.map((category) => (
-                    <article className="admin-category-row" key={category.id}>
-                      <span className="admin-category-icon"><FolderKanban size={16} /></span>
-                      <div>
-                        <strong>{category.name}</strong>
-                        <small>{category.description || "No description"}{category.iconName ? ` · ${category.iconName}` : ""}</small>
-                        <small>{[category.active ? "Active" : "Inactive", `${category.serviceCount} service${category.serviceCount === 1 ? "" : "s"}`].join(" · ")}</small>
-                      </div>
-                      <button type="button" onClick={() => editCategory(category)}>Edit</button>
-                      <button type="button" className="danger" onClick={() => deleteCategory(category)} disabled={categoryBusyId === category.id} aria-label={`Delete ${category.name}`}><Trash2 size={14} /></button>
-                    </article>
-                  ))}
-                </div>
-              ) : categories.length ? (
-                <EmptyState title="No matching categories">No category matches this search or status filter. Try a different term or filter.</EmptyState>
-              ) : (
-                <EmptyState title="No categories yet">Add the first service category using the form above.</EmptyState>
               ))}
             </section>
           )}

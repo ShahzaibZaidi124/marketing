@@ -37,7 +37,7 @@ const frequentlyAskedQuestions = [
 
 function ServiceGallery({ service, images, selectedImage, onSelectImage }) {
   return (
-    <section className="service-gallery" aria-label="Service portfolio gallery">
+    <section className="service-gallery" aria-label="Service image gallery">
       <div className="service-gallery-main">
         <img src={images[selectedImage].src} alt={images[selectedImage].alt} />
         <span className="browse-sample-badge">NEXTECH SERVICE</span>
@@ -60,30 +60,40 @@ function ServiceGallery({ service, images, selectedImage, onSelectImage }) {
   );
 }
 
-function PricingPackage({ packageOption, selected, onSelect }) {
+function PricingPackage({ packageOption, selected, onSelect, serviceId }) {
   const isMonthly = packageOption.billingPeriod === "monthly";
+  const inputId = `service-package-${serviceId}-${packageOption.id}`;
   return (
-    <label className={`service-package${selected ? " service-package-selected" : ""}`}>
+    <article className={`service-package${selected ? " service-package-selected" : ""}`}>
       <input
+        id={inputId}
         type="radio"
         name="service-package"
         value={packageOption.id}
         checked={selected}
         onChange={onSelect}
       />
-      <span className="service-package-top">
-        <span><strong>{packageOption.name}</strong><small>{isMonthly ? "Monthly" : "One-time"}</small></span>
-        <span className="service-package-radio" aria-hidden="true"><span /></span>
-      </span>
-      <span className="service-package-price">PKR {new Intl.NumberFormat("en-PK").format(packageOption.price)}{isMonthly ? " / month" : ""}</span>
-      <span className="service-package-summary">{packageOption.summary}</span>
-      <span className="service-package-divider" />
-      <span className="service-package-delivery"><Clock3 size={15} /> {packageOption.deliveryDays}-day delivery</span>
-      <span className="service-package-features">
-        {packageOption.features.map((feature) => <span key={feature}><Check size={14} /> {feature}</span>)}
-      </span>
-      <span className="service-package-action">{selected ? "Selected package" : "Select package"}</span>
-    </label>
+      <label className="service-package-select" htmlFor={inputId}>
+        <span className="service-package-top">
+          <span><strong>{packageOption.name}</strong><small>{isMonthly ? "Monthly" : "One-time"}</small></span>
+          <span className="service-package-radio" aria-hidden="true"><span /></span>
+        </span>
+        <span className="service-package-price">PKR {new Intl.NumberFormat("en-PK").format(packageOption.price)}{isMonthly ? " / month" : ""}</span>
+        <span className="service-package-summary">{packageOption.summary}</span>
+        <span className="service-package-divider" />
+        <span className="service-package-delivery"><Clock3 size={15} /> {packageOption.deliveryDays}-day delivery</span>
+        <span className="service-package-features">
+          {packageOption.features.map((feature) => <span key={feature}><Check size={14} /> {feature}</span>)}
+        </span>
+        <span className="service-package-action">{selected ? "Selected package" : "Select package"}</span>
+      </label>
+      <Link
+        className="market-button market-button-primary service-package-order-button"
+        to={`/services/${serviceId}/order?package=${packageOption.id}`}
+      >
+        Order {packageOption.name}
+      </Link>
+    </article>
   );
 }
 
@@ -178,6 +188,32 @@ export default function ServiceDetails() {
         onSelectImage={setSelectedImage}
       />
 
+      <p className="service-package-intro">Compare the Basic, Standard and Premium packages on the service page, then order the one that fits your project.</p>
+      <section className="service-detail-section service-pricing-section" id="packages">
+        <div className="service-detail-section-heading">
+          <span className="market-eyebrow">Choose what fits your project</span>
+          <h2>Packages and pricing</h2>
+          <p>{service.billingPeriod === "monthly"
+            ? "Billed monthly. There is no automatic renewal — you decide each month whether to continue."
+            : "One-time pricing per package."}</p>
+        </div>
+        <div className="service-package-grid">
+          {packageOptions.map((packageOption) => (
+            <PricingPackage
+              key={packageOption.id}
+              packageOption={packageOption}
+              serviceId={service.id}
+              selected={selectedPackageId === packageOption.id}
+              onSelect={() => setSelectedPackageId(packageOption.id)}
+            />
+          ))}
+        </div>
+        {selectedPackage && <div className="selected-package-summary">
+          <span>Selected: <strong>{selectedPackage.name}</strong> · PKR {new Intl.NumberFormat("en-PK").format(selectedPackage.price)}{selectedPackage.billingPeriod === "monthly" ? " / month" : ""} · {selectedPackage.deliveryDays} days</span>
+          <Link className="market-button market-button-primary" to={`/services/${service.id}/order?package=${selectedPackage.id}`}>Place Order <ArrowRight size={15} /></Link>
+        </div>}
+      </section>
+
       <section className="service-detail-section service-about-section">
         <div className="service-detail-section-heading"><span className="market-eyebrow">A closer look</span><h2>About this service</h2></div>
         <p className="service-about-copy">{details.about}</p>
@@ -217,39 +253,6 @@ export default function ServiceDetails() {
           </div>
           <p className="seller-contact-note">Messages are sent to the NexTech team, who manage every project on the platform.</p>
         </div>
-        <div className="seller-portfolio-heading"><h3>Portfolio examples</h3><span>Sample concepts · Not client work</span></div>
-        <div className="seller-portfolio-grid">
-          {details.portfolio.map((example) => (
-            <article className="seller-portfolio-card" key={example.title}>
-              <img src={example.image} alt="" loading="lazy" />
-              <div><span>Sample concept</span><h4>{example.title}</h4><p>{example.description}</p></div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="service-detail-section service-pricing-section" id="packages">
-        <div className="service-detail-section-heading">
-          <span className="market-eyebrow">Choose what fits your project</span>
-          <h2>Packages and pricing</h2>
-          <p>{service.billingPeriod === "monthly"
-            ? "Billed monthly. There is no automatic renewal — you decide each month whether to continue."
-            : "One-time pricing per package."}</p>
-        </div>
-        <div className="service-package-grid">
-          {packageOptions.map((packageOption) => (
-            <PricingPackage
-              key={packageOption.id}
-              packageOption={packageOption}
-              selected={selectedPackageId === packageOption.id}
-              onSelect={() => setSelectedPackageId(packageOption.id)}
-            />
-          ))}
-        </div>
-        {selectedPackage && <div className="selected-package-summary">
-          <span>Selected: <strong>{selectedPackage.name}</strong> · PKR {new Intl.NumberFormat("en-PK").format(selectedPackage.price)}{selectedPackage.billingPeriod === "monthly" ? " / month" : ""} · {selectedPackage.deliveryDays} days</span>
-          <Link className="market-button market-button-primary" to={`/services/${service.id}/order?package=${selectedPackage.id}`}>Place Order <ArrowRight size={15} /></Link>
-        </div>}
       </section>
 
       <section className="service-detail-section service-faq-section">

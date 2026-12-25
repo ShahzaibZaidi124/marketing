@@ -4,6 +4,7 @@ import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import SaleBanner from "./components/SaleBanner.jsx";
 import Snowfall from "./components/Snowfall.jsx";
+import Fireworks from "./components/Fireworks.jsx";
 import Home from "./pages/Home.jsx";
 import Templates from "./pages/Templates.jsx";
 import { About, Contact, Services } from "./pages/InfoPages.jsx";
@@ -55,6 +56,7 @@ export default function App() {
       <ScrollToTop />
       <Snowfall />
       <div className="app-shell">
+        <Fireworks />
         {!hideSiteHeader && <Header />}
         {!hideSaleBanner && <SaleBanner />}
         <Routes>

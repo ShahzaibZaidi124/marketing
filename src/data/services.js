@@ -47,7 +47,7 @@ export const serviceListings = [
     tags: ["website", "responsive", "business"],
     previewBrand: "nextech",
     previewHeadline: "Built to be found.",
-    image: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/website-development-1.png",
     packages: [
       {
         id: "website-development-basic",
@@ -101,7 +101,7 @@ export const serviceListings = [
     tags: ["ecommerce", "online store", "checkout"],
     previewBrand: "nextech store",
     previewHeadline: "Made to sell.",
-    image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/ecommerce-development-1.png",
     packages: [
       {
         id: "ecommerce-development-basic",
@@ -155,7 +155,7 @@ export const serviceListings = [
     tags: ["ui", "ux", "product design"],
     previewBrand: "nextech",
     previewHeadline: "Designed for clarity.",
-    image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/ui-ux-design-1.png",
     packages: [
       {
         id: "ui-ux-design-basic",
@@ -209,7 +209,7 @@ export const serviceListings = [
     tags: ["graphic design", "branding", "print"],
     previewBrand: "nextech",
     previewHeadline: "Designed to stand out.",
-    image: "https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/graphic-design-1.png",
     packages: [
       {
         id: "graphic-design-basic",
@@ -263,7 +263,7 @@ export const serviceListings = [
     tags: ["video", "editing", "post-production"],
     previewBrand: "nextech",
     previewHeadline: "Ready to publish.",
-    image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/video-editing-1.png",
     packages: [
       {
         id: "video-editing-basic",
@@ -317,7 +317,7 @@ export const serviceListings = [
     tags: ["marketing", "seo", "social"],
     previewBrand: "nextech",
     previewHeadline: "Grow every month.",
-    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/digital-marketing-1.png",
     packages: [
       {
         id: "digital-marketing-basic",
@@ -371,7 +371,7 @@ export const serviceListings = [
     tags: ["app", "android", "ios", "cross-platform"],
     previewBrand: "nextech",
     previewHeadline: "One app. Two platforms.",
-    image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/app-development-1.png",
     packages: [
       {
         id: "app-development-basic",
@@ -425,7 +425,7 @@ export const serviceListings = [
     tags: ["writing", "copywriting", "content"],
     previewBrand: "nextech",
     previewHeadline: "Words that work.",
-    image: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=900&q=85",
+    image: "/images/services/content-writing-1.png",
     packages: [
       {
         id: "content-writing-basic",
@@ -475,15 +475,12 @@ export const serviceDetailsByCategory = {
     features: ["Custom page layout", "Responsive desktop and mobile design", "Services and contact sections", "On-page SEO setup", "Launch-ready content areas"],
     technologies: ["WordPress", "HTML & CSS", "Responsive UI"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/website-development-2.png",
+      "/images/services/website-development-3.png",
+      "/images/services/website-development-4.png",
     ],
     sellerBio: "Every website is delivered by the NexTech team. We focus on clear business websites and straightforward customer journeys, and we confirm scope and content with you before starting.",
     skills: ["Website development", "Responsive layouts", "On-page SEO", "Content structure"],
-    portfolio: [
-      { title: "Local business homepage", description: "A sample concept for presenting services and contact information.", image: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=700&q=80" },
-      { title: "Professional services site", description: "A sample multi-section layout for a service-led business.", image: "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
   "ecommerce-development": {
     detailTitle: "E-commerce store development by NexTech",
@@ -491,15 +488,12 @@ export const serviceDetailsByCategory = {
     features: ["Storefront page layout", "Product and collection page design", "Responsive shopping experience", "Cart and checkout flow", "Store content areas"],
     technologies: ["Shopify", "Liquid", "Responsive UI"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/ecommerce-development-2.png",
+      "/images/services/ecommerce-development-3.png",
+      "/images/services/ecommerce-development-4.png",
     ],
     sellerBio: "Stores are built by the NexTech team, with a focus on product presentation and easy-to-browse catalogues. Catalogue size, shipping and payment requirements are agreed before the project begins.",
     skills: ["E-commerce builds", "Product pages", "Shopify", "Checkout flows"],
-    portfolio: [
-      { title: "Independent shop concept", description: "A sample storefront concept with product and collection sections.", image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=700&q=80" },
-      { title: "Product catalogue concept", description: "A sample browse experience for a small product catalogue.", image: "https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
   "ui-ux-design": {
     detailTitle: "UI/UX design for web and mobile by NexTech",
@@ -507,15 +501,12 @@ export const serviceDetailsByCategory = {
     features: ["Wireframes and screen design", "Responsive desktop and mobile layouts", "Reusable components and design system", "Clickable prototype", "Design handoff and documentation"],
     technologies: ["Figma", "Design systems", "Prototyping"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/ui-ux-design-2.png",
+      "/images/services/ui-ux-design-3.png",
+      "/images/services/ui-ux-design-4.png",
     ],
     sellerBio: "Interface design is delivered by the NexTech team, balancing clean visuals with usability. Screen counts, flows and the design system are confirmed with you before work starts.",
     skills: ["UI design", "UX flows", "Design systems", "Prototyping"],
-    portfolio: [
-      { title: "Product dashboard concept", description: "A sample interface concept for a web product.", image: "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=700&q=80" },
-      { title: "Mobile app screens concept", description: "A sample set of mobile screens with a shared design system.", image: "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
   "graphic-design": {
     detailTitle: "Graphic design for print and digital by NexTech",
@@ -523,15 +514,12 @@ export const serviceDetailsByCategory = {
     features: ["Original design concepts", "Print and digital exports", "Source files", "Consistent brand styling", "High-resolution delivery"],
     technologies: ["Adobe Photoshop", "Adobe Illustrator", "Brand design"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/graphic-design-2.png",
+      "/images/services/graphic-design-3.png",
+      "/images/services/graphic-design-4.png",
     ],
     sellerBio: "Design work is produced by the NexTech team, keeping everything consistent with your existing brand where one exists. Concept counts and formats are confirmed before starting.",
     skills: ["Graphic design", "Brand assets", "Print design", "Digital design"],
-    portfolio: [
-      { title: "Brand collateral concept", description: "A sample set of on-brand business graphics.", image: "https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?auto=format&fit=crop&w=700&q=80" },
-      { title: "Social template concept", description: "A sample social media template set.", image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
   "video-editing": {
     detailTitle: "Professional video editing by NexTech",
@@ -539,15 +527,12 @@ export const serviceDetailsByCategory = {
     features: ["Cuts, trims and transitions", "Colour correction and grading", "Sound mixing and captions", "Music selection (royalty-free)", "HD and 4K export options"],
     technologies: ["Adobe Premiere Pro", "Adobe After Effects", "DaVinci Resolve"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/video-editing-2.png",
+      "/images/services/video-editing-3.png",
+      "/images/services/video-editing-4.png",
     ],
     sellerBio: "Video work is delivered by the NexTech team. We agree the target length, format and style with you before editing, then handle cuts, sound and colour.",
     skills: ["Video editing", "Colour grading", "Sound mixing", "Captions"],
-    portfolio: [
-      { title: "Short promo edit concept", description: "A sample edit with cuts, music and captions.", image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80" },
-      { title: "Product showcase concept", description: "A sample polished product video edit.", image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
   "digital-marketing": {
     detailTitle: "Monthly digital marketing by NexTech",
@@ -555,15 +540,12 @@ export const serviceDetailsByCategory = {
     features: ["Monthly campaign planning", "Channel setup and management", "Keyword and content planning", "Performance reporting", "Ongoing optimisation"],
     technologies: ["SEO", "Google Analytics", "Social media", "Content marketing"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/digital-marketing-2.png",
+      "/images/services/digital-marketing-3.png",
+      "/images/services/digital-marketing-4.png",
     ],
     sellerBio: "Marketing is managed by the NexTech team on a month-by-month basis. Channels, goals and reporting are agreed at the start of each month, and there is no automatic renewal.",
     skills: ["SEO", "Social media", "Content marketing", "Analytics"],
-    portfolio: [
-      { title: "Campaign plan concept", description: "A sample monthly campaign plan across channels.", image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=700&q=80" },
-      { title: "Performance report concept", description: "A sample monthly performance report layout.", image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
   "app-development": {
     detailTitle: "Cross-platform app development by NexTech",
@@ -571,15 +553,12 @@ export const serviceDetailsByCategory = {
     features: ["Cross-platform app (Android and iOS)", "Custom screens and navigation", "Backend integration and authentication", "Push notifications", "Build and store submission guidance"],
     technologies: ["React Native", "Expo", "REST APIs"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/app-development-2.png",
+      "/images/services/app-development-3.png",
+      "/images/services/app-development-4.png",
     ],
     sellerBio: "Apps are developed by the NexTech team from a shared cross-platform codebase, so Android and iOS stay in step. Screen counts and integrations are confirmed before development begins.",
     skills: ["Cross-platform apps", "React Native", "Mobile UI", "API integration"],
-    portfolio: [
-      { title: "Cross-platform app concept", description: "A sample app screen set for Android and iOS.", image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=700&q=80" },
-      { title: "Mobile dashboard concept", description: "A sample in-app dashboard layout.", image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
   "content-writing": {
     detailTitle: "Content writing and copywriting by NexTech",
@@ -587,14 +566,11 @@ export const serviceDetailsByCategory = {
     features: ["Original, researched writing", "SEO-aware structure", "Headings and outlines", "Meta title and description", "Delivered in an editable format"],
     technologies: ["Content writing", "Copywriting", "SEO writing"],
     galleryImages: [
-      "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=85",
+      "/images/services/content-writing-2.png",
+      "/images/services/content-writing-3.png",
+      "/images/services/content-writing-4.png",
     ],
     sellerBio: "Writing is produced by the NexTech team, matching your tone of voice and goals. Topic, audience and word count are agreed before work starts.",
     skills: ["Content writing", "Copywriting", "SEO writing", "Editing"],
-    portfolio: [
-      { title: "Website copy concept", description: "A sample set of clear website page copy.", image: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=700&q=80" },
-      { title: "Article concept", description: "A sample long-form article with headings and meta copy.", image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=700&q=80" },
-    ],
   },
 };

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import ServiceCard from "../components/ServiceCard.jsx";
+import SaleCountdown from "../components/SaleCountdown.jsx";
 import { useMarketplace } from "../context/MarketplaceContext.jsx";
 
 const steps = [
@@ -62,9 +63,22 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="market-section nextech-sale-promo-section" aria-label="NexTech New Year Sale 2027">
+      <section className="market-section nextech-sale-card" aria-labelledby="nextech-sale-description-heading">
+        <h2 id="nextech-sale-description-heading">
+          🎉 NEW YEAR SALE – <span className="nextech-sale-highlight">20% OFF!</span>
+        </h2>
+        <p className="nextech-sale-description-copy">
+          Celebrate the New Year with exclusive savings on all NexTech digital services.
+        </p>
+        <p className="nextech-sale-services">💻 Websites | Apps | Design | Marketing</p>
+        <p className="nextech-sale-description-copy">
+          Turn your ideas into reality at a special price!
+        </p>
+        <p className="nextech-sale-dates">📅 27 December – 2 January</p>
+        <SaleCountdown variant="sale-card" />
+        <p className="nextech-sale-closing">Start 2027 with NexTech!</p>
         <img
-          className="nextech-sale-promo-image"
+          className="nextech-sale-card-image"
           src="/images/nextech-new-year-sale.png"
           alt="NexTech New Year Sale 2027 — 20% OFF"
         />

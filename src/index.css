@@ -4571,6 +4571,11 @@ main fieldset, main .form-field { border-color: var(--ny-line); }
 .dashboard-order-meta dd { color: var(--ny-ink); }
 .dashboard-order-details-link { color: var(--ny-primary); }
 .dashboard-order-details-link:hover { color: var(--ny-primary-strong); }
+.dashboard-order-support { margin-top: 2px; display: grid; justify-items: start; gap: 3px; }
+main .dashboard-order-support-copy { color: #64748B !important; font-size: 11px !important; line-height: 1.45 !important; }
+.dashboard-order-support-link { color: #2563EB !important; font-size: 11px !important; font-weight: 600; line-height: 1.4; text-decoration: none; }
+.dashboard-order-support-link:hover { color: #1D4ED8 !important; text-decoration: underline; }
+.dashboard-order-support-link:focus-visible { outline: 3px solid #93C5FD; outline-offset: 2px; border-radius: 3px; }
 .dashboard-order-detail-summary { border: 1px solid var(--ny-line); border-radius: 12px; background: var(--ny-ice-2); }
 .dashboard-order-detail-summary > div > strong { color: var(--ny-ink); }
 .dashboard-order-requirements { border: 1px solid var(--ny-line); border-radius: 12px; background: #fff; }

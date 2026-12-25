@@ -132,6 +132,10 @@ function OrderCard({ order }) {
       <Link className="dashboard-order-details-link" to={`/customer/orders/${order.id}`}>
         View Details <ArrowRight size={15} />
       </Link>
+      <div className="dashboard-order-support">
+        <small className="dashboard-order-support-copy">Need any help with your order? Contact NexTech</small>
+        <Link className="dashboard-order-support-link" to="/messages">Message NexTech →</Link>
+      </div>
     </article>
   );
 }

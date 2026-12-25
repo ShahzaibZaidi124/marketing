@@ -4284,6 +4284,14 @@ main fieldset, main .form-field { border-color: var(--ny-line); }
 .messages-page { color: var(--ny-ink); }
 .messages-chat-header, .messages-composer { border-color: var(--ny-line); }
 .messages-thread-empty, .messages-page-footer { color: var(--ny-muted); }
+.messages-refresh-disclaimer {
+  align-self: stretch;
+  margin: 0;
+  color: #64748B !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  text-align: center;
+}
 .messages-conversation-preview:hover, .messages-conversation-preview.active { background: var(--ny-ice-2); }
 
 /* ---- Reduced motion ----------------------------------------------------- */

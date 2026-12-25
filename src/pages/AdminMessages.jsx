@@ -22,11 +22,12 @@ import {
   getUnreadCustomerMessages,
   initialsFor,
   markMessagesRead,
+  mergeMessages,
   maximumMessageLength,
   resolveCustomerName,
   sendMessage,
+  subscribeToMessageChanges,
   sortConversationsByRecency,
-  sortMessages,
   validateMessageDraft,
 } from "../lib/messages.js";
 
@@ -60,6 +61,9 @@ export default function AdminMessages() {
   const [sendError, setSendError] = useState("");
   const [notice, setNotice] = useState("");
   const threadEndRef = useRef(null);
+  const threadRequestId = useRef(0);
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
 
   const loadInbox = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setStatus("loading");
@@ -73,6 +77,7 @@ export default function AdminMessages() {
       setConversations(sorted);
       setUnreadCounts(countUnreadCustomerMessages(unread));
       setStatus("ready");
+      setLoadError("");
 
       try {
         const profileMap = await getCustomerProfiles(sorted.map((conversation) => conversation.customer_id));
@@ -82,7 +87,7 @@ export default function AdminMessages() {
       }
     } catch (error) {
       setLoadError(getMessagesLoadErrorMessage(error));
-      setStatus("error");
+      if (!silent) setStatus("error");
     }
   }, []);
 
@@ -91,24 +96,73 @@ export default function AdminMessages() {
   }, [loadInbox]);
 
   useEffect(() => {
+    let active = true;
+    let refreshInterval = null;
+    const stopFallbackRefresh = () => {
+      if (refreshInterval === null) return;
+      window.clearInterval(refreshInterval);
+      refreshInterval = null;
+    };
+    const startFallbackRefresh = () => {
+      if (refreshInterval !== null) return;
+      refreshInterval = window.setInterval(() => {
+        void loadInbox({ silent: true });
+      }, 15000);
+    };
+
+    const unsubscribe = subscribeToMessageChanges({
+      channelName: "messages:owner:inbox",
+      onInsert: () => {
+        if (active) void loadInbox({ silent: true });
+      },
+      onUpdate: () => {
+        if (active) void loadInbox({ silent: true });
+      },
+      onStatus: (channelStatus) => {
+        if (!active) return;
+        if (channelStatus === "SUBSCRIBED") {
+          stopFallbackRefresh();
+          void loadInbox({ silent: true });
+        } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(channelStatus)) {
+          startFallbackRefresh();
+        }
+      },
+    });
+
+    return () => {
+      active = false;
+      stopFallbackRefresh();
+      unsubscribe();
+    };
+  }, [loadInbox]);
+
+  useEffect(() => {
     if (threadStatus !== "ready") return;
     threadEndRef.current?.scrollIntoView({ block: "end" });
   }, [threadStatus, messages.length]);
 
   const openConversation = useCallback(async (conversation) => {
+    const requestId = ++threadRequestId.current;
+    selectedIdRef.current = conversation.id;
     setSelectedId(conversation.id);
     setMobileChatOpen(true);
     setThreadStatus("loading");
+    setMessages([]);
     setThreadError("");
     setSendError("");
     setNotice("");
     try {
       const nextMessages = await getConversationMessages(conversation.id);
-      setMessages(sortMessages(nextMessages));
+      if (requestId !== threadRequestId.current) return;
+      setMessages((current) => mergeMessages(
+        current.filter((message) => message.conversation_id === conversation.id),
+        nextMessages,
+      ));
       setThreadStatus("ready");
 
       try {
         const { markedRead } = await markMessagesRead({ conversationId: conversation.id });
+        if (requestId !== threadRequestId.current) return;
         if (markedRead > 0) {
           setUnreadCounts((current) => {
             const next = new Map(current);
@@ -124,24 +178,117 @@ export default function AdminMessages() {
         /* ignore read-receipt failures */
       }
     } catch (error) {
+      if (requestId !== threadRequestId.current) return;
       setThreadError(getMessagesLoadErrorMessage(error));
       setThreadStatus("error");
     }
   }, []);
 
-  const reloadThread = useCallback(async () => {
+  const reloadThread = useCallback(async ({ silent = false, markRead = false } = {}) => {
     if (!selectedId) return;
-    setThreadStatus("loading");
+    const requestId = ++threadRequestId.current;
+    if (!silent) setThreadStatus("loading");
     setThreadError("");
     try {
       const nextMessages = await getConversationMessages(selectedId);
-      setMessages(sortMessages(nextMessages));
+      if (requestId !== threadRequestId.current || selectedIdRef.current !== selectedId) return;
+      setMessages((current) => mergeMessages(
+        current.filter((message) => message.conversation_id === selectedId),
+        nextMessages,
+      ));
       setThreadStatus("ready");
+      if (markRead) {
+        try {
+          const { markedRead } = await markMessagesRead({ conversationId: selectedId });
+          if (requestId !== threadRequestId.current || markedRead === 0) return;
+          setUnreadCounts((current) => {
+            const next = new Map(current);
+            next.delete(selectedId);
+            return next;
+          });
+          const stampedAt = new Date().toISOString();
+          setMessages((current) => current.map((message) => (
+            message.sender_role === "customer" && !message.read_at ? { ...message, read_at: stampedAt } : message
+          )));
+          void loadInbox({ silent: true });
+        } catch (error) {
+          if (requestId === threadRequestId.current) setThreadError(getMessagesLoadErrorMessage(error));
+        }
+      }
     } catch (error) {
+      if (requestId !== threadRequestId.current || selectedIdRef.current !== selectedId) return;
       setThreadError(getMessagesLoadErrorMessage(error));
-      setThreadStatus("error");
+      if (!silent) setThreadStatus("error");
     }
-  }, [selectedId]);
+  }, [loadInbox, selectedId]);
+
+  useEffect(() => {
+    if (!selectedId) return undefined;
+
+    let active = true;
+    let refreshInterval = null;
+    const stopFallbackRefresh = () => {
+      if (refreshInterval === null) return;
+      window.clearInterval(refreshInterval);
+      refreshInterval = null;
+    };
+    const startFallbackRefresh = () => {
+      if (refreshInterval !== null) return;
+      refreshInterval = window.setInterval(() => {
+        void reloadThread({ silent: true, markRead: true });
+      }, 15000);
+    };
+    const applyMessage = (message) => {
+      if (!active || selectedIdRef.current !== selectedId || message?.conversation_id !== selectedId) return;
+      setMessages((current) => mergeMessages(
+        current.filter((item) => item.conversation_id === selectedId),
+        [message],
+      ));
+    };
+
+    const unsubscribe = subscribeToMessageChanges({
+      channelName: `messages:owner:thread:${selectedId}`,
+      conversationId: selectedId,
+      onInsert: (message) => {
+        applyMessage(message);
+        if (message?.conversation_id === selectedId && message.sender_role === "customer") {
+          void markMessagesRead({ conversationId: selectedId })
+            .then(({ markedRead }) => {
+              if (!active || selectedIdRef.current !== selectedId || markedRead === 0) return;
+              const stampedAt = new Date().toISOString();
+              setMessages((current) => current.map((item) => (
+                item.sender_role === "customer" && !item.read_at ? { ...item, read_at: stampedAt } : item
+              )));
+              setUnreadCounts((current) => {
+                const next = new Map(current);
+                next.delete(selectedId);
+                return next;
+              });
+              void loadInbox({ silent: true });
+            })
+            .catch((error) => {
+              if (active) setThreadError(getMessagesLoadErrorMessage(error));
+            });
+        }
+      },
+      onUpdate: applyMessage,
+      onStatus: (channelStatus) => {
+        if (!active) return;
+        if (channelStatus === "SUBSCRIBED") {
+          stopFallbackRefresh();
+          void reloadThread({ silent: true, markRead: true });
+        } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(channelStatus)) {
+          startFallbackRefresh();
+        }
+      },
+    });
+
+    return () => {
+      active = false;
+      stopFallbackRefresh();
+      unsubscribe();
+    };
+  }, [loadInbox, reloadThread, selectedId]);
 
   const handleReply = async (event) => {
     event.preventDefault();
@@ -155,14 +302,19 @@ export default function AdminMessages() {
     setSending(true);
     setSendError("");
     setNotice("");
+    const conversationId = selectedId;
     try {
-      await sendMessage({ conversationId: selectedId, body: value });
+      await sendMessage({ conversationId, body: value });
+      if (selectedIdRef.current !== conversationId) return;
       setDraft("");
       setNotice("Reply sent to the customer.");
-      const nextMessages = await getConversationMessages(selectedId);
-      setMessages(sortMessages(nextMessages));
-      const nextConversations = await getOwnerConversations();
-      setConversations(sortConversationsByRecency(nextConversations));
+      const nextMessages = await getConversationMessages(conversationId);
+      if (selectedIdRef.current !== conversationId) return;
+      setMessages((current) => mergeMessages(
+        current.filter((message) => message.conversation_id === conversationId),
+        nextMessages,
+      ));
+      await loadInbox({ silent: true });
     } catch (sendFailure) {
       setSendError(getSendMessageErrorMessage(sendFailure));
     } finally {
@@ -240,6 +392,7 @@ export default function AdminMessages() {
             <button type="button" onClick={() => void loadInbox({ silent: true })} aria-label="Refresh conversations"><RefreshCw size={14} /></button>
           </div>
         </div>
+        {loadError && <p className="messages-error" role="alert">{loadError}</p>}
 
         <label className="messages-search">
           <Search size={16} aria-hidden="true" />
@@ -320,6 +473,7 @@ export default function AdminMessages() {
 
             {threadStatus === "ready" && (
               <>
+                {threadError && <p className="messages-error" role="alert">{threadError}</p>}
                 <div className="messages-thread" aria-live="polite" aria-label="Conversation messages">
                   {messages.length === 0 ? (
                     <div className="messages-thread-empty">

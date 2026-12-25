@@ -9,9 +9,11 @@ import {
   getMyConversation,
   getSendMessageErrorMessage,
   initialsFor,
+  mergeMessages,
   markMessagesRead,
   maximumMessageLength,
   sendMessage,
+  subscribeToMessageChanges,
   sortMessages,
   validateMessageDraft,
 } from "../lib/messages.js";
@@ -31,6 +33,7 @@ export default function Messages() {
   const userId = user?.id ?? null;
   const [status, setStatus] = useState("loading");
   const [loadError, setLoadError] = useState("");
+  const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -52,7 +55,11 @@ export default function Messages() {
     setLoadError("");
     try {
       const { conversation: nextConversation, messages: nextMessages } = await fetchThread();
-      setMessages(nextMessages);
+      setConversationId(nextConversation?.id ?? null);
+      setMessages((current) => mergeMessages(
+        current.filter((message) => message.conversation_id === nextConversation?.id),
+        nextMessages,
+      ));
       setStatus("ready");
       if (!nextConversation) return;
 
@@ -70,13 +77,80 @@ export default function Messages() {
       }
     } catch (error) {
       setLoadError(getMessagesLoadErrorMessage(error));
-      setStatus("error");
+      if (!silent) setStatus("error");
     }
   }, [fetchThread]);
 
   useEffect(() => {
+    setConversationId(null);
+    setMessages([]);
     void loadThread();
   }, [loadThread]);
+
+  useEffect(() => {
+    if (!userId || !conversationId) return undefined;
+
+    let active = true;
+    let refreshInterval = null;
+    const stopFallbackRefresh = () => {
+      if (refreshInterval === null) return;
+      window.clearInterval(refreshInterval);
+      refreshInterval = null;
+    };
+    const startFallbackRefresh = () => {
+      if (refreshInterval !== null) return;
+      refreshInterval = window.setInterval(() => {
+        void loadThread({ silent: true });
+      }, 15000);
+    };
+
+    const unsubscribe = subscribeToMessageChanges({
+      channelName: `messages:customer:${userId}:${conversationId}`,
+      conversationId,
+      onInsert: (message) => {
+        if (!active || message?.conversation_id !== conversationId) return;
+        setMessages((current) => mergeMessages(
+          current.filter((item) => item.conversation_id === conversationId),
+          [message],
+        ));
+        if (message.sender_role === "owner") {
+          void markMessagesRead({ conversationId })
+            .then(({ markedRead }) => {
+              if (!active || markedRead === 0) return;
+              const stampedAt = new Date().toISOString();
+              setMessages((current) => current.map((item) => (
+                item.sender_role === "owner" && !item.read_at ? { ...item, read_at: stampedAt } : item
+              )));
+            })
+            .catch((error) => {
+              if (active) setLoadError(getMessagesLoadErrorMessage(error));
+            });
+        }
+      },
+      onUpdate: (message) => {
+        if (!active || message?.conversation_id !== conversationId) return;
+        setMessages((current) => mergeMessages(
+          current.filter((item) => item.conversation_id === conversationId),
+          [message],
+        ));
+      },
+      onStatus: (channelStatus) => {
+        if (!active) return;
+        if (channelStatus === "SUBSCRIBED") {
+          stopFallbackRefresh();
+          void loadThread({ silent: true });
+        } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(channelStatus)) {
+          startFallbackRefresh();
+        }
+      },
+    });
+
+    return () => {
+      active = false;
+      stopFallbackRefresh();
+      unsubscribe();
+    };
+  }, [conversationId, loadThread, userId]);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -160,6 +234,10 @@ export default function Messages() {
             </header>
 
             <div className="messages-thread" aria-live="polite" aria-label="Conversation messages">
+              <small className="messages-refresh-disclaimer">
+                Please refresh the page to see new replies from NexTech.
+              </small>
+              {loadError && <p className="messages-error" role="alert">{loadError}</p>}
               {messages.length === 0 ? (
                 <div className="messages-thread-empty">
                   <MessageCircle size={20} aria-hidden="true" />

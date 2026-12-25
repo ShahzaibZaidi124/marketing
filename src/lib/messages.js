@@ -67,6 +67,64 @@ export function sortMessages(messages) {
   });
 }
 
+export function mergeMessages(current, incoming) {
+  const messagesById = new Map();
+  for (const message of [...(current ?? []), ...(incoming ?? [])]) {
+    if (typeof message?.id !== "string" || !message.id) continue;
+    const previous = messagesById.get(message.id);
+    messagesById.set(message.id, {
+      ...previous,
+      ...message,
+      read_at: message.read_at ?? previous?.read_at ?? null,
+    });
+  }
+  return sortMessages([...messagesById.values()]);
+}
+
+export function subscribeToMessageChanges({
+  channelName,
+  conversationId = null,
+  onInsert,
+  onUpdate,
+  onStatus,
+}) {
+  if (typeof channelName !== "string" || !channelName.trim()) {
+    throw new TypeError("A Realtime channel name is required.");
+  }
+  if (conversationId !== null && (typeof conversationId !== "string" || !conversationId.trim())) {
+    throw new TypeError("A non-empty conversation ID is required for a scoped subscription.");
+  }
+  if (typeof onInsert !== "function" && typeof onUpdate !== "function") {
+    throw new TypeError("A Realtime message handler is required.");
+  }
+
+  const supabase = getSupabaseClient();
+  const channelOptions = {
+    schema: "public",
+    table: "messages",
+    ...(conversationId ? { filter: `conversation_id=eq.${conversationId}` } : {}),
+  };
+  let channel = supabase.channel(channelName);
+  if (onInsert) {
+    channel = channel.on("postgres_changes", { ...channelOptions, event: "INSERT" }, (payload) => {
+      onInsert(payload.new);
+    });
+  }
+  if (onUpdate) {
+    channel = channel.on("postgres_changes", { ...channelOptions, event: "UPDATE" }, (payload) => {
+      onUpdate(payload.new);
+    });
+  }
+  channel.subscribe(onStatus);
+
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    void supabase.removeChannel(channel);
+  };
+}
+
 export function sortConversationsByRecency(conversations) {
   return [...conversations].sort((a, b) => {
     const left = a?.last_message_at ? new Date(a.last_message_at).getTime() : 0;

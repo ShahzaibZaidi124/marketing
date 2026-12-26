@@ -21,10 +21,12 @@ test("footer links target existing NexTech routes", () => {
   }
 });
 
-test("footer uses the full NexTech logo and only the specified Instagram profile", () => {
+test("footer uses the full NexTech logo and links to the specified social profiles", () => {
   assert.match(footerSource, /src="\/images\/nextech-logo\.png" alt="NexTech"/);
   assert.match(footerSource, /href="https:\/\/www\.instagram\.com\/bwn\.fficial\/"[\s\S]*?target="_blank"[\s\S]*?rel="noopener noreferrer"/);
-  assert.doesNotMatch(footerSource, /LinkedIn|linkedin|mailto:|TechStudio/);
+  assert.match(footerSource, /href="https:\/\/www\.linkedin\.com\/in\/buildwithnex-nex-2978b3458\/"[\s\S]*?aria-label="LinkedIn"[\s\S]*?target="_blank"[\s\S]*?rel="noopener noreferrer"[\s\S]*?<Linkedin size=\{18\} \/>/);
+  assert.doesNotMatch(footerSource, /linkedin\.com\/feed\//);
+  assert.doesNotMatch(footerSource, /mailto:|TechStudio/);
 });
 
 test("footer shows unavailable legal labels without creating fake links", () => {

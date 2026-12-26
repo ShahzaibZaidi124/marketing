@@ -1,4 +1,4 @@
-import { Instagram } from "lucide-react";
+import { Instagram, Linkedin } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function Footer() {
@@ -18,6 +18,14 @@ export default function Footer() {
               rel="noopener noreferrer"
             >
               <Instagram size={18} />
+            </a>
+            <a
+              href="https://www.linkedin.com/in/buildwithnex-nex-2978b3458/"
+              aria-label="LinkedIn"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Linkedin size={18} />
             </a>
           </div>
         </div>

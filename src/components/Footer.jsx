@@ -48,6 +48,7 @@ export default function Footer() {
       <div className="footer-bottom">
         <span>© 2026 NexTech. All rights reserved.</span>
         <span className="footer-project-cta">Have a project? <Link to="/contact">Let's talk.</Link></span>
+        <span className="footer-maker-credit">Made by <strong>BuildWithNex</strong></span>
       </div>
     </footer>
   );
